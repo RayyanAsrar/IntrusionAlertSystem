@@ -1,0 +1,17 @@
+# secrets
+.env
+.env.*
+!.env.example
+firmware/**/secrets.h
+
+# runtime data (private photos, never commit or serve publicly)
+uploads/
+
+# dependencies / build
+node_modules/
+client/dist/
+
+# logs / OS
+*.log
+Thumbs.db
+.DS_Store
