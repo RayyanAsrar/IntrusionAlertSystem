@@ -1,14 +1,18 @@
 import express from 'express';
 import mongoose from 'mongoose';
+import cookieParser from 'cookie-parser';
 import { deviceRouter } from './routes/device.js';
+import { authRouter } from './routes/auth.js';
 
 export const app = express();
+app.use(cookieParser());
 
 app.get('/api/health', (req, res) => {
   const db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
   res.status(db === 'connected' ? 200 : 503).json({ ok: db === 'connected', db });
 });
 
+app.use('/api/auth', authRouter);
 app.use('/api', deviceRouter);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));

@@ -24,6 +24,17 @@ node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
 ```
 The server refuses to start if `DEVICE_KEY` is missing, still `change-me`, or shorter than 16 characters.
 
+Also set `JWT_SECRET` (at least 32 characters; the server refuses to start without it). It signs dashboard login cookies:
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Then create the single dashboard admin. The password is typed into the terminal (hidden), never passed as an argument:
+```powershell
+npm run create-admin -- admin
+```
+Running it again for the same username resets the password.
+
 ## Run
 ```powershell
 cd server
@@ -99,6 +110,16 @@ curl.exe -X POST http://localhost:5000/api/events -H "x-device-key: YOUR_KEY" -H
 curl.exe -X POST "http://localhost:5000/api/photos?deviceId=cam1" -H "x-device-key: YOUR_KEY" `
   -H "Content-Type: image/jpeg" --data-binary "@photo.jpg"
 ```
+
+## API (dashboard login)
+The session is a JWT in an `httpOnly`, `SameSite=Strict` cookie named `session` (7 days). Quick check with `curl.exe`
+(use `-c`/`-b` to save and send the cookie; replace the password):
+```powershell
+curl.exe -i -c cookies.txt -H "Content-Type: application/json" -d '{\"username\":\"admin\",\"password\":\"YOUR-PASSWORD\"}' http://localhost:5000/api/auth/login
+curl.exe -b cookies.txt http://localhost:5000/api/auth/me     # 200 {"username":"admin"}
+curl.exe http://localhost:5000/api/auth/me                    # 401 without the cookie
+```
+Login is limited to 10 attempts per 15 minutes per IP. Delete `cookies.txt` afterwards.
 
 ## Privacy
 Photos are saved in `server/uploads/` with random names and are never served as static files. `.env`, `uploads/` and
