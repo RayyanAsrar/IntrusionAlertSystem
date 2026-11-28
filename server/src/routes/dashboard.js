@@ -4,30 +4,13 @@ import mongoose from 'mongoose';
 import { config } from '../config.js';
 import { Device, Event, Photo } from '../models/index.js';
 import { requireUser } from '../middleware/requireUser.js';
-import { isOnline } from '../services/presence.js';
+import { eventItem, photoItem, deviceItem } from '../services/shapes.js';
 
 // Read-only routes for the dashboard. Mounted at /api next to the device router, so the guard is per route:
 // a router-level requireUser would also block the boards' POSTs.
 export const dashboardRouter = express.Router();
 
 const bad = (message, status = 400) => Object.assign(new Error(message), { status });
-
-// Shapes shared by the REST timeline and the Socket.IO payloads (step 4). They carry photo ids, never filenames.
-export const eventItem = (e) => ({
-  kind: 'event', _id: e._id, deviceId: e.deviceId, sensor: e.sensor, type: e.type,
-  photoId: e.photoId ?? null, createdAt: e.createdAt,
-});
-export const photoItem = (p) => ({
-  kind: 'photo', _id: p._id, deviceId: p.deviceId, reason: p.reason,
-  eventId: p.eventId ?? null, createdAt: p.createdAt,
-});
-export const deviceItem = (deviceId, d) => ({
-  deviceId,
-  online: isOnline(d?.lastSeen),
-  lastSeen: d?.lastSeen ?? null,
-  rssi: d?.rssi ?? null,
-  state: d?.state ?? null,
-});
 
 // Every configured device appears, including ones that have never sent a heartbeat.
 dashboardRouter.get('/devices', requireUser, async (req, res, next) => {

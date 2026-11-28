@@ -9,6 +9,9 @@ import { PHOTO_REASONS } from '../models/Photo.js';
 import { scheduleDriveForward } from '../services/driveForward.js';
 import { deviceAuth } from '../middleware/deviceAuth.js';
 import { deviceLimiter } from '../middleware/rateLimit.js';
+import { emit } from '../realtime.js';
+import { publishDeviceStatus } from '../services/deviceStatus.js';
+import { eventItem, photoItem } from '../services/shapes.js';
 
 export const deviceRouter = express.Router();
 
@@ -25,12 +28,21 @@ function checkDeviceId(id) {
   }
 }
 
-export const touchDevice = (deviceId, fields = {}) =>
-  Device.findOneAndUpdate(
+// Every sign of life updates lastSeen, and the dashboard hears about it (a failure to emit never fails the board's request).
+export const touchDevice = async (deviceId, fields = {}) => {
+  const device = await Device.findOneAndUpdate(
     { deviceId },
     { $set: { ...fields, lastSeen: new Date() } },
     { upsert: true, returnDocument: 'after' }
   );
+  try { publishDeviceStatus(deviceId, device); } catch (e) { console.error('device:status emit failed:', e.message); }
+  return device;
+};
+
+// Same rule for event/photo pushes: the dashboard is an observer and must never break device traffic.
+const safeEmit = (name, payload) => {
+  try { emit(name, payload); } catch (e) { console.error(`${name} emit failed:`, e.message); }
+};
 
 deviceRouter.post('/heartbeat', deviceGuard, express.json({ limit: '2kb' }), async (req, res, next) => {
   try {
@@ -75,6 +87,8 @@ deviceRouter.post('/events', deviceGuard, express.json({ limit: '2kb' }), async 
     }
     await touchDevice(deviceId);
     res.status(201).json(event);
+    // event.photoId is set if this event just claimed a photo that arrived first; the client then drops that photo's own row.
+    safeEmit('event:new', eventItem(event));
   } catch (e) {
     next(e);
   }
@@ -128,6 +142,8 @@ deviceRouter.post(
       if (event) await Photo.updateOne({ _id: photo._id, eventId: null }, { $set: { eventId: event._id } });
       await touchDevice(deviceId);
       res.status(201).json({ photoId: photo._id, eventId: event?._id ?? null });
+      // eventId is set if the photo claimed an event that arrived first; the client then attaches it to that event's row.
+      safeEmit('photo:new', photoItem(photo, event?._id));
       // After the response: the camera never waits on Drive, and nothing in here can fail the request.
       scheduleDriveForward(photo._id);
     } catch (e) {
