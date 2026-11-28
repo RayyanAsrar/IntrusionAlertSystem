@@ -43,8 +43,13 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 - ESP32-CAM (AI-Thinker, sits on an MB programmer board): serves `/trigger`, captures a photo, then uploads
   it as base64 JSON to a Google Apps Script URL, which saves it to Drive and emails me. Cooldown 30 s.
 - Firmware files: `laser_alarm_wifi.ino` (S3), `esp32cam_wifi_trigger.ino` (CAM). Both compile and work.
-- To replace: the Apps Script upload. The CAM should POST the raw JPEG (`Content-Type: image/jpeg`) to
-  `http://<laptop-ip>:5000/api/photos`. Plain HTTP on the LAN needs no TLS and no base64.
+- Decision (Phase 2): keep the Google Drive/email path, but the CAM no longer talks to Apps Script. The CAM POSTs the
+  raw JPEG (`Content-Type: image/jpeg`) to `http://<laptop-ip>:5000/api/photos` ONLY (plain HTTP on the LAN: no TLS,
+  no base64; the camera never uploads to two places). The server then forwards a copy to the existing Apps Script
+  in the background: fire-and-forget, started a few seconds after the response, so it can never delay or fail the
+  camera's request. Failures are logged and recorded on the Photo (`drive.status`). Email rule: the alert email is
+  sent when the photo's `reason` is `trigger` OR it is linked to a `tripped` event, so one lost S3 event POST
+  can't suppress the alarm email. Apps Script URL and secret live in `server/.env`, not in firmware.
 - Server (Phase 1 done, `server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints
   `POST /api/heartbeat`, `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit,
   1 MB JPEG cap). Photos go to `server/uploads/` and attach to the newest un-photographed `tripped` event within
@@ -68,8 +73,15 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   same network, and its IP should be reserved in the router (DHCP reservation) so the boards can find it.
 - The laptop is normally on SweetHome_5G (5 GHz, Windows profile "Public"), which the boards cannot join. For hardware
   tests the laptop moves to a 2.4 GHz network or hotspot, so its IP and network profile change. The server binds
-  `0.0.0.0` and prints the current LAN URLs at startup; read the IP from there. Laptop IP in firmware: Phase 2.
+  `0.0.0.0` and prints the current LAN URLs at startup; read the IP from there.
   (Windows Mobile Hotspot usually gives the laptop 192.168.137.1.)
+- The ESP32 boards only support 2.4 GHz. The server address goes in `SERVER_HOST` (raw IP) in each sketch's
+  `firmware/<sketch>/secrets.h` so it is one line to change per network.
+- **After EVERY network switch (laptop moves to a different WiFi/hotspot):**
+  1. Read the new LAN IP from the server's startup log.
+  2. Update `SERVER_HOST` in both `secrets.h` files and re-upload both sketches.
+  3. Re-run the phone check: open `http://<ip>:5000/api/health` on the phone (same WiFi).
+  4. Re-run the firewall check: the TCP 5000 rule must cover the new network profile (Private/Public, LocalSubnet).
 - Firewall: allow inbound TCP 5000 by port, not by program, on Private and Public profiles, `LocalSubnet` only, so it
   works on whichever network is joined (command in README). Cancel Windows' own "allow Node" popup.
 - Telegram is blocked in Pakistan. Do not use it. Google services and Gmail work.
@@ -80,7 +92,9 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 ## Planned API
 Device endpoints (header `x-device-key: <key from .env>`):
 - `POST /api/events`   body `{ deviceId, sensor, type }` (type: tripped | armed | cleared)
-- `POST /api/photos`   raw JPEG body, query `?deviceId=cam1`. Attach to the latest event within 30 s.
+- `POST /api/photos`   raw JPEG body, query `?deviceId=cam1&reason=trigger|boot|manual` (default `trigger`).
+  Pairs with a `tripped` event in either order: a photo claims the newest unphotographed event from the last 30 s;
+  a `tripped` event claims the newest unpaired `trigger` photo from the last 10 s. Only `trigger` photos pair.
 - `POST /api/heartbeat` body `{ deviceId, rssi, state }` every 30 s (for online/offline status)
 
 Dashboard endpoints (JWT login, single admin user):
@@ -118,6 +132,13 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
 - [x] Laser tripwire, buzzer, camera trigger, photo to Drive
 - [x] Phase 1: server skeleton, MongoDB models, device endpoints, simulator, README
 - [ ] Phase 2: firmware changes (CAM posts JPEG to server, S3 posts events and heartbeat)
+  - [ ] (a) server: two-way event/photo pairing + delayed Drive forwarding (simulator-tested)
+  - [ ] (b) secrets.h per sketch + secrets.example.h; remove `firmware/` from `.git/info/exclude`
+  - [ ] (c) CAM posts raw JPEG to the server (photo first, upload second)
+  - [ ] (d) S3 posts events and heartbeats (CAM heartbeat too)
 - [ ] Phase 3: React dashboard (live status, event timeline with photo thumbnails)
 - [ ] Phase 4: login, arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
+- [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
+  and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home
+  images: review exactly what leaves the laptop before enabling.
