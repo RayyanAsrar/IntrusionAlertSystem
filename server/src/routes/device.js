@@ -12,8 +12,9 @@ import { deviceLimiter } from '../middleware/rateLimit.js';
 
 export const deviceRouter = express.Router();
 
-// Order matters: rate-limit first (cheap), then auth, then parse JSON.
-deviceRouter.use(deviceLimiter, deviceAuth);
+// Applied per route, not router.use(): this router is mounted at /api, and a router-level guard would also demand the
+// device key from every dashboard route. Order matters: rate-limit first (cheap), then auth, then parse the body.
+const deviceGuard = [deviceLimiter, deviceAuth];
 
 const bad = (message) => Object.assign(new Error(message), { status: 400 });
 const isObj = (b) => b && typeof b === 'object' && !Array.isArray(b);
@@ -31,7 +32,7 @@ export const touchDevice = (deviceId, fields = {}) =>
     { upsert: true, returnDocument: 'after' }
   );
 
-deviceRouter.post('/heartbeat', express.json({ limit: '2kb' }), async (req, res, next) => {
+deviceRouter.post('/heartbeat', deviceGuard, express.json({ limit: '2kb' }), async (req, res, next) => {
   try {
     const { deviceId, rssi, state } = isObj(req.body) ? req.body : {};
     checkDeviceId(deviceId);
@@ -48,7 +49,7 @@ deviceRouter.post('/heartbeat', express.json({ limit: '2kb' }), async (req, res,
   }
 });
 
-deviceRouter.post('/events', express.json({ limit: '2kb' }), async (req, res, next) => {
+deviceRouter.post('/events', deviceGuard, express.json({ limit: '2kb' }), async (req, res, next) => {
   try {
     const { deviceId, sensor, type } = isObj(req.body) ? req.body : {};
     checkDeviceId(deviceId);
@@ -87,6 +88,7 @@ const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 
 deviceRouter.post(
   '/photos',
+  deviceGuard,
   (req, res, next) => {
     // Reject wrong content types before reading any body.
     if (!req.is('image/jpeg')) return next(Object.assign(new Error('Content-Type must be image/jpeg'), { status: 415 }));
