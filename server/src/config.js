@@ -25,4 +25,13 @@ if (DEVICE_KEY === 'change-me' || DEVICE_KEY.length < 16) {
   process.exit(1);
 }
 
-export const config = { PORT, MONGO_URI, DEVICE_KEY, DEVICE_IDS, UPLOAD_DIR };
+// Optional: copy photos to Google Drive (+ email) through the existing Apps Script. Blank = forwarding off.
+const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL?.trim() || '';
+const APPS_SCRIPT_SECRET = process.env.APPS_SCRIPT_SECRET?.trim() || '';
+// Wait before forwarding so a late S3 event can still link to the photo (and lend its sensor name).
+const DRIVE_FORWARD_DELAY_MS = 5000;
+
+export const config = {
+  PORT, MONGO_URI, DEVICE_KEY, DEVICE_IDS, UPLOAD_DIR,
+  APPS_SCRIPT_URL, APPS_SCRIPT_SECRET, DRIVE_FORWARD_DELAY_MS,
+};

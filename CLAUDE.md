@@ -125,14 +125,18 @@ built React app, so the whole thing is one port. Alerts: email, plus the dashboa
 Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, set a long random `DEVICE_KEY`):
 - `npm run dev`: server with auto-restart (`node --watch --env-file=.env`)
 - `npm start`: server without watch
-- `npm run sim -- trip`: fake heartbeat + tripped event + photo. Others: `heartbeat`, `event <type>`, `photo [path]`
+- `npm run sim -- trip`: fake heartbeat + tripped event, then photo. `trip-photo-first`: photo, then event (the likely
+  real order). Others: `heartbeat`, `event <type>`, `photo [path] [reason]` (`""` = built-in JPEG; reason
+  `trigger|boot|manual`, default `manual` in the simulator so it never sends the alarm email)
+- Optional `.env`: `APPS_SCRIPT_URL` + `APPS_SCRIPT_SECRET` turn on the Drive/email copy (blank = photos marked `skipped`)
 - Client dev / build: not created yet (Phase 3)
 
 ## Roadmap
 - [x] Laser tripwire, buzzer, camera trigger, photo to Drive
 - [x] Phase 1: server skeleton, MongoDB models, device endpoints, simulator, README
 - [ ] Phase 2: firmware changes (CAM posts JPEG to server, S3 posts events and heartbeat)
-  - [ ] (a) server: two-way event/photo pairing + delayed Drive forwarding (simulator-tested)
+  - [x] (a) server: two-way event/photo pairing + delayed Drive forwarding (simulator-tested; the real Apps Script
+    URL/secret still need to go in `server/.env` for a live Drive/email test)
   - [ ] (b) secrets.h per sketch + secrets.example.h; remove `firmware/` from `.git/info/exclude`
   - [ ] (c) CAM posts raw JPEG to the server (photo first, upload second)
   - [ ] (d) S3 posts events and heartbeats (CAM heartbeat too)

@@ -1,9 +1,11 @@
 // Fake ESP32 devices: lets you test the server (and later the dashboard) without hardware.
 // Usage (from server/):  npm run sim -- <command> [args]
-//   trip               heartbeat -> tripped event -> 2 s pause -> photo (the real order: event first, upload later)
+//   trip               heartbeat -> tripped event -> 2 s pause -> photo (event arrives first)
+//   trip-photo-first   heartbeat -> photo -> 1 s pause -> tripped event (photo arrives first: the likely real order)
 //   heartbeat [id]     send a heartbeat (default device s3)
 //   event <type> [id]  send an event, type = tripped | armed | cleared
-//   photo [path]       upload a JPEG (default: built-in tiny one) as cam1
+//   photo [path] [reason]  upload a JPEG (path "" = built-in tiny one) as cam1; reason = trigger | boot | manual
+//                          (default manual, so a plain `photo` never sends the alarm email)
 // Env: SERVER_URL (default http://localhost:5000), DEVICE_KEY (read from server/.env via --env-file)
 import fs from 'node:fs';
 
@@ -31,12 +33,14 @@ async function call(label, path, init) {
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const heartbeat = (deviceId = 's3') => call('heartbeat', '/api/heartbeat', json({ deviceId, rssi: -58, state: 'armed' }));
 const event = (type, deviceId = 's3') => call('event', '/api/events', json({ deviceId, sensor: 'laser', type }));
-const photo = (file) =>
-  call('photo', '/api/photos?deviceId=cam1', {
+const photo = (file, reason = 'manual') =>
+  call('photo', `/api/photos?deviceId=cam1&reason=${encodeURIComponent(reason)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'image/jpeg' },
     body: file ? fs.readFileSync(file) : TINY_JPEG,
   });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const [cmd, a, b] = process.argv.slice(2);
 try {
@@ -44,14 +48,20 @@ try {
     case 'trip':
       await heartbeat();
       await event('tripped');
-      await new Promise((r) => setTimeout(r, 2000));
-      await photo();
+      await sleep(2000);
+      await photo(undefined, 'trigger');
+      break;
+    case 'trip-photo-first':
+      await heartbeat();
+      await photo(undefined, 'trigger');
+      await sleep(1000);
+      await event('tripped');
       break;
     case 'heartbeat': await heartbeat(a); break;
     case 'event': await event(a, b); break;
-    case 'photo': await photo(a); break;
+    case 'photo': await photo(a, b || undefined); break;
     default:
-      console.log('Commands: trip | heartbeat [id] | event <type> [id] | photo [path]');
+      console.log('Commands: trip | trip-photo-first | heartbeat [id] | event <type> [id] | photo [path] [reason]');
       process.exitCode = cmd ? 1 : 0;
   }
 } catch (e) {

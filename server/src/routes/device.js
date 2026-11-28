@@ -5,6 +5,8 @@ import express from 'express';
 import { config } from '../config.js';
 import { Device, Event, Photo } from '../models/index.js';
 import { SENSORS, EVENT_TYPES } from '../models/Event.js';
+import { PHOTO_REASONS } from '../models/Photo.js';
+import { scheduleDriveForward } from '../services/driveForward.js';
 import { deviceAuth } from '../middleware/deviceAuth.js';
 import { deviceLimiter } from '../middleware/rateLimit.js';
 
@@ -52,7 +54,24 @@ deviceRouter.post('/events', express.json({ limit: '2kb' }), async (req, res, ne
     checkDeviceId(deviceId);
     if (!SENSORS.includes(sensor)) throw bad(`sensor must be one of: ${SENSORS.join(', ')}`);
     if (!EVENT_TYPES.includes(type)) throw bad(`type must be one of: ${EVENT_TYPES.join(', ')}`);
-    const event = await Event.create({ deviceId, sensor, type });
+    let event = await Event.create({ deviceId, sensor, type });
+
+    // The CAM can finish its upload before this POST arrives (no TLS/base64 any more), so pair in this
+    // direction too: claim the newest unpaired 'trigger' photo from the last few seconds.
+    if (type === 'tripped') {
+      const photo = await Photo.findOneAndUpdate(
+        { reason: 'trigger', eventId: null, createdAt: { $gte: new Date(Date.now() - PHOTO_FIRST_WINDOW_MS) } },
+        { $set: { eventId: event._id } },
+        { sort: { createdAt: -1 }, returnDocument: 'after' }
+      );
+      if (photo) {
+        event = (await Event.findOneAndUpdate(
+          { _id: event._id, photoId: null },
+          { $set: { photoId: photo._id } },
+          { returnDocument: 'after' }
+        )) ?? event;
+      }
+    }
     await touchDevice(deviceId);
     res.status(201).json(event);
   } catch (e) {
@@ -62,7 +81,8 @@ deviceRouter.post('/events', express.json({ limit: '2kb' }), async (req, res, ne
 
 // ---- Photos -------------------------------------------------------------
 // Raw JPEG body (no base64, no multipart): the CAM just POSTs the bytes it already has.
-const ATTACH_WINDOW_MS = 30_000;
+const ATTACH_WINDOW_MS = 30_000;      // photo arrives after its event: look back this far
+const PHOTO_FIRST_WINDOW_MS = 10_000; // event arrives after its photo: look back this far
 const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 
 deviceRouter.post(
@@ -78,6 +98,10 @@ deviceRouter.post(
     try {
       const deviceId = req.query.deviceId;
       checkDeviceId(deviceId);
+      const reason = req.query.reason ?? 'trigger'; // default fails safe: an untagged photo still counts as an alarm
+      if (typeof reason !== 'string' || !PHOTO_REASONS.includes(reason)) {
+        throw bad(`reason must be one of: ${PHOTO_REASONS.join(', ')}`);
+      }
       const body = req.body;
       if (!Buffer.isBuffer(body) || body.length < JPEG_MAGIC.length || !body.subarray(0, 3).equals(JPEG_MAGIC)) {
         throw bad('Body is not a JPEG');
@@ -88,20 +112,22 @@ deviceRouter.post(
       filePath = path.resolve(config.UPLOAD_DIR, filename);
       await fs.writeFile(filePath, body);
 
-      const photo = await Photo.create({ deviceId, filename, size: body.length });
+      const photo = await Photo.create({ deviceId, filename, size: body.length, reason });
 
       // Atomic claim: only an event with no photo yet can be taken, so two photos can't grab the same one.
-      const event = await Event.findOneAndUpdate(
-        { type: 'tripped', photoId: null, createdAt: { $gte: new Date(Date.now() - ATTACH_WINDOW_MS) } },
-        { $set: { photoId: photo._id } },
-        { sort: { createdAt: -1 }, returnDocument: 'after' }
-      );
-      if (event) {
-        photo.eventId = event._id;
-        await photo.save();
-      }
+      // Boot/manual photos never pair, so a reboot test can't steal a real trip's event.
+      const event = reason === 'trigger'
+        ? await Event.findOneAndUpdate(
+            { type: 'tripped', photoId: null, createdAt: { $gte: new Date(Date.now() - ATTACH_WINDOW_MS) } },
+            { $set: { photoId: photo._id } },
+            { sort: { createdAt: -1 }, returnDocument: 'after' }
+          )
+        : null;
+      if (event) await Photo.updateOne({ _id: photo._id, eventId: null }, { $set: { eventId: event._id } });
       await touchDevice(deviceId);
       res.status(201).json({ photoId: photo._id, eventId: event?._id ?? null });
+      // After the response: the camera never waits on Drive, and nothing in here can fail the request.
+      scheduleDriveForward(photo._id);
     } catch (e) {
       if (filePath) await fs.unlink(filePath).catch(() => {}); // no orphan files if the DB write failed
       if (e.type === 'entity.too.large') e.status = 413;
