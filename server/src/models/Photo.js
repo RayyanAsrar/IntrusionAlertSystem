@@ -21,4 +21,6 @@ const photoSchema = new mongoose.Schema(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 
-export const Photo = mongoose.model('Photo', photoSchema);
+photoSchema.index({ eventId: 1, createdAt: -1 }); // the timeline's "unpaired photos, newest first" query
+
+export const Photo =mongoose.model('Photo', photoSchema);

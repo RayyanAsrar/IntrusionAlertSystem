@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
 import { deviceRouter } from './routes/device.js';
 import { authRouter } from './routes/auth.js';
+import { dashboardRouter } from './routes/dashboard.js';
 
 export const app = express();
 app.use(cookieParser());
@@ -13,6 +14,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api', dashboardRouter);
 app.use('/api', deviceRouter);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
