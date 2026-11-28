@@ -1,18 +1,17 @@
 /*
   ESP32-CAM: waits for an HTTP request from the ESP32-S3, takes a photo immediately,
-  then uploads it to Google Drive (+ email) through your Apps Script.
+  then POSTs the raw JPEG to the server (http://SERVER_HOST:SERVER_PORT/api/photos).
+  The server decides about Drive/email; the camera uploads to ONE place only.
   Board: AI Thinker ESP32-CAM, Partition: Huge APP
   Trigger address:  http://espcam.local/trigger?key=TRIGGER_KEY   (or http://<CAM IP>/trigger?key=...)
   Test without the S3: open that address in a browser on the same WiFi, or type 'p' in the Serial Monitor.
 */
 
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include "esp_camera.h"
-#include "mbedtls/base64.h"
 
 #include "secrets.h"   // WiFi, keys, server address: copy secrets.example.h to secrets.h
 
@@ -84,49 +83,38 @@ bool ensureWifi() {
   return WiFi.status() == WL_CONNECTED;
 }
 
-// Takes the photo FIRST (so the intruder is in frame), then uploads it
-bool sendPhoto(const char* sensor, bool notify) {
+// Takes the photo FIRST (so the intruder is in frame), then uploads it.
+// reason tells the server why: "trigger" (S3 fired us), "boot" (startup test) or "manual" (serial 'p').
+// Only "trigger" photos can raise the alarm email; the server decides about Drive and email.
+bool sendPhoto(const char* reason) {
   // Throw away one buffered frame so the picture is current, then take the real one
   camera_fb_t* fb = esp_camera_fb_get();
   if (fb) esp_camera_fb_return(fb);
   fb = esp_camera_fb_get();
   if (!fb) { Serial.println("Capture failed"); return false; }
+  Serial.printf("JPEG %u bytes\n", (unsigned)fb->len);
 
-  String prefix = String("{\"key\":\"") + SECRET + "\",\"sensor\":\"" + sensor +
-                  "\",\"notify\":" + (notify ? "true" : "false") + ",\"image\":\"";
-  const char* suffix = "\"}";
+  if (!ensureWifi()) {
+    Serial.println("No WiFi, photo not sent");
+    esp_camera_fb_return(fb);
+    return false;
+  }
 
-  size_t b64Max = 4 * ((fb->len + 2) / 3) + 1;
-  size_t total  = prefix.length() + b64Max + strlen(suffix) + 1;
-  char* body = (char*)ps_malloc(total);
-  if (!body) { Serial.println("Out of memory"); esp_camera_fb_return(fb); return false; }
-
-  memcpy(body, prefix.c_str(), prefix.length());
-  size_t b64Len = 0;
-  mbedtls_base64_encode((unsigned char*)body + prefix.length(), b64Max, &b64Len,
-                        fb->buf, fb->len);
-  memcpy(body + prefix.length() + b64Len, suffix, strlen(suffix));
-  size_t bodyLen = prefix.length() + b64Len + strlen(suffix);
-  Serial.printf("JPEG %u bytes, body %u bytes\n", (unsigned)fb->len, (unsigned)bodyLen);
-  esp_camera_fb_return(fb);
-
-  if (!ensureWifi()) { Serial.println("No WiFi, photo not sent"); free(body); return false; }
-
-  WiFiClientSecure client;
-  client.setInsecure();   // skips certificate check: fine for learning
+  // Plain HTTP on the LAN: the JPEG bytes in the frame buffer go out as they are (no copy, no base64, no TLS).
+  WiFiClient client;
   HTTPClient http;
-  http.begin(client, SCRIPT_URL);
-  http.addHeader("Content-Type", "application/json");
-  http.setTimeout(30000);
-  // Apps Script replies with a redirect after it has already run the code,
-  // so we do not follow it and treat 302 as success.
-  http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
+  String path = String("/api/photos?deviceId=cam1&reason=") + reason;
+  http.begin(client, SERVER_HOST, SERVER_PORT, path);
+  http.addHeader("Content-Type", "image/jpeg");
+  http.addHeader("x-device-key", DEVICE_KEY);
+  http.setConnectTimeout(5000);
+  http.setTimeout(10000);
 
-  int code = http.POST((uint8_t*)body, bodyLen);
+  int code = http.POST(fb->buf, fb->len);
   Serial.printf("HTTP status: %d\n", code);
   http.end();
-  free(body);
-  return (code == 200 || code == 302);
+  esp_camera_fb_return(fb);
+  return code == 201;
 }
 
 // The S3 calls this address. We only set a flag and answer straight away;
@@ -159,7 +147,7 @@ void setup() {
   server.on("/trigger", handleTrigger);
   server.begin();
 
-  Serial.println(sendPhoto("boot-test", false) ? "Boot test uploaded" : "Boot test failed");
+  Serial.println(sendPhoto("boot") ? "Boot test uploaded" : "Boot test failed");
   Serial.println("Ready. Waiting for a trigger request (or type 'p' + Enter).");
 }
 
@@ -172,7 +160,7 @@ void loop() {
     bool cooledDown = !hasShot || (millis() - lastShot > COOLDOWN_MS);
     if (cooledDown) {
       Serial.println("Trigger received -> taking photo");
-      bool ok = sendPhoto("laser", true);
+      bool ok = sendPhoto("trigger");
       Serial.println(ok ? "Uploaded" : "Upload failed");
       hasShot = true;
       lastShot = millis();
@@ -182,7 +170,7 @@ void loop() {
   }
 
   if (Serial.available() && Serial.read() == 'p') {
-    Serial.println(sendPhoto("manual", true) ? "Uploaded" : "Upload failed");
+    Serial.println(sendPhoto("manual") ? "Uploaded" : "Upload failed");
   }
   delay(5);
 }
