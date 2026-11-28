@@ -39,22 +39,23 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   At startup it measures ambient light (laser off) and beam (laser on), sets the threshold halfway, and needs
   a gap of at least 300 ADC counts to arm. Three consecutive low readings trip the alarm. The alarm latches
   and the buzzer beeps until I type `r` in the Serial Monitor (re-calibrate and re-arm).
-- On trip, the S3 sends `GET http://espcam.local/trigger?key=<TRIGGER_KEY>` to the camera.
-- ESP32-CAM (AI-Thinker, sits on an MB programmer board): serves `/trigger`, captures a photo, then uploads
-  it as base64 JSON to a Google Apps Script URL, which saves it to Drive and emails me. Cooldown 30 s.
-- Firmware files: `laser_alarm_wifi.ino` (S3), `esp32cam_wifi_trigger.ino` (CAM). Both compile and work.
-- Decision (Phase 2): keep the Google Drive/email path, but the CAM no longer talks to Apps Script. The CAM POSTs the
-  raw JPEG (`Content-Type: image/jpeg`) to `http://<laptop-ip>:5000/api/photos` ONLY (plain HTTP on the LAN: no TLS,
-  no base64; the camera never uploads to two places). The server then forwards a copy to the existing Apps Script
-  in the background: fire-and-forget, started a few seconds after the response, so it can never delay or fail the
-  camera's request. Failures are logged and recorded on the Photo (`drive.status`). Email rule: the alert email is
-  sent when the photo's `reason` is `trigger` OR it is linked to a `tripped` event, so one lost S3 event POST
-  can't suppress the alarm email. Apps Script URL and secret live in `server/.env`, not in firmware.
-- Server (Phase 1 done, `server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints
-  `POST /api/heartbeat`, `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit,
-  1 MB JPEG cap). Photos go to `server/uploads/` and attach to the newest un-photographed `tripped` event within
-  30 s. Tested with curl and `scripts/simulate-device.js`. The firmware now posts to it (Phase 2 code written, see
-  Roadmap for the pending hardware check).
+- On trip, the S3 starts the buzzer, sends `GET http://espcam.local/trigger?key=<TRIGGER_KEY>` to the camera, then
+  POSTs a `tripped` event to the server. It also POSTs `armed` after each successful calibration and a heartbeat
+  every 30 s (`rssi`, state `armed|alarm|not armed`). Server calls use short timeouts (1 s connect, 1.5 s total).
+- ESP32-CAM (AI-Thinker, sits on an MB programmer board): serves `/trigger` (replies at once; the photo is taken in
+  `loop()`), captures first, then POSTs the raw JPEG to `http://SERVER_HOST:5000/api/photos?deviceId=cam1&reason=...`
+  (`trigger`, `boot` at startup, `manual` on Serial `p`). Heartbeat every 30 s. Cooldown 30 s. The camera uploads to
+  the server only; it no longer talks to Apps Script.
+- The server forwards each photo to the existing Google Apps Script (Drive copy, plus email) 5 s after replying to
+  the camera: fire-and-forget, result in `photo.drive.status`. Email rule: sent when the photo's `reason` is `trigger`
+  OR it is linked to a `tripped` event, so one lost S3 event POST can't suppress the alarm email. The Apps Script
+  URL and secret live in `server/.env`, not in firmware.
+- The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
+- Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
+- Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
+  `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit, 1 MB JPEG cap). Photos go
+  to `server/uploads/`. Photos and `tripped` events pair in either order (photo claims an event from the last 30 s;
+  event claims a `trigger` photo from the last 10 s).
 - Firmware sketches live in `firmware/<name>/<name>.ino` and are tracked in git. Real values live only in each
   sketch folder's git-ignored `secrets.h` (template: `secrets.example.h`).
 - Deferred: reed switch (KY-025 on GPIO 4), flame sensor (the module was destroyed in testing; replace it), PIR, OLED.
@@ -116,7 +117,7 @@ built React app, so the whole thing is one port. Alerts: email, plus the dashboa
 
 ## Conventions
 - Secrets in `.env` (git-ignored) with a committed `.env.example`. Firmware secrets (WiFi, keys) go in
-  `firmware/secrets.h` (git-ignored) with a committed `secrets.example.h`. Never put real keys in code or chat.
+  `firmware/<sketch>/secrets.h` (git-ignored, one per sketch) with a committed `secrets.example.h`. Never put real keys in code or chat.
 - Validate device payloads, cap upload size (about 1 MB), and rate-limit device endpoints.
 - Add a `scripts/simulate-device.js` that posts a fake event and a test JPEG, so the server and dashboard can be
   tested without hardware.
@@ -129,21 +130,23 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
 - `npm run sim -- trip`: fake heartbeat + tripped event, then photo. `trip-photo-first`: photo, then event (the likely
   real order). Others: `heartbeat`, `event <type>`, `photo [path] [reason]` (`""` = built-in JPEG; reason
   `trigger|boot|manual`, default `manual` in the simulator so it never sends the alarm email)
-- Optional `.env`: `APPS_SCRIPT_URL` + `APPS_SCRIPT_SECRET` turn on the Drive/email copy (blank = photos marked `skipped`)
+- Optional `.env`: `APPS_SCRIPT_URL` + `APPS_SCRIPT_SECRET` turn on the Drive/email copy (blank = photos marked `skipped`).
+  After editing `Code.gs`, redeploy via Deploy > Manage deployments > edit > New version (the URL stays the same).
+- Firmware (Arduino IDE; first time copy each sketch's `secrets.example.h` to `secrets.h` and fill it in):
+  - `firmware/laser_alarm_wifi/laser_alarm_wifi.ino` -> ESP32-S3 (COM/CH343 port)
+  - `firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino` -> ESP32-CAM (press RESET after upload)
+  - `SERVER_HOST` in both `secrets.h` = the laptop's current IP (read it from the server's startup log); redo it,
+    and re-upload both, after every network switch (see the checklist under Network facts)
 - Client dev / build: not created yet (Phase 3)
 
 ## Roadmap
 - [x] Laser tripwire, buzzer, camera trigger, photo to Drive
 - [x] Phase 1: server skeleton, MongoDB models, device endpoints, simulator, README
-- [ ] Phase 2: firmware changes (CAM posts JPEG to server, S3 posts events and heartbeat)
-  - [x] (a) server: two-way event/photo pairing + delayed Drive forwarding (simulator-tested; the real Apps Script
-    URL/secret still need to go in `server/.env` for a live Drive/email test)
-  - [x] (b) secrets.h per sketch + secrets.example.h; `firmware/` no longer in `.git/info/exclude` (code done)
-  - [x] (c) CAM posts raw JPEG to the server (photo first, upload second) (code done)
-  - [x] (d) S3 posts events and heartbeats (CAM heartbeat too) (code done)
-  - [ ] Hardware verification of (b)-(d): not yet done. Needs: laptop on 2.4 GHz network, `SERVER_HOST` set in both
-    `secrets.h`, both sketches uploaded, `APPS_SCRIPT_URL`/`APPS_SCRIPT_SECRET` in `server/.env`. Sketches were not
-    compiled by me (no arduino-cli here); compile them in Arduino IDE first.
+- [x] Phase 2: firmware changes (CAM posts JPEG to server, S3 posts events and heartbeat), verified on the real boards
+  - [x] (a) server: two-way event/photo pairing + delayed Drive forwarding
+  - [x] (b) secrets.h per sketch + secrets.example.h; `firmware/` is tracked in git
+  - [x] (c) CAM posts raw JPEG to the server (photo first, upload second)
+  - [x] (d) S3 posts events and heartbeats (CAM heartbeat too)
 - [ ] Phase 3: React dashboard (live status, event timeline with photo thumbnails)
 - [ ] Phase 4: login, arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
