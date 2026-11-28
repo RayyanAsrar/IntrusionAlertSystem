@@ -1,0 +1,18 @@
+import express from 'express';
+import mongoose from 'mongoose';
+
+export const app = express();
+
+app.get('/api/health', (req, res) => {
+  const db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+  res.status(db === 'connected' ? 200 : 503).json({ ok: db === 'connected', db });
+});
+
+app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
+});

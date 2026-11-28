@@ -1,0 +1,28 @@
+// Read and validate env vars once at startup, so a typo fails loudly now instead of mid-alarm.
+const missing = [];
+const need = (name) => {
+  const v = process.env[name]?.trim();
+  if (!v) missing.push(name);
+  return v;
+};
+
+const PORT = Number(need('PORT'));
+const MONGO_URI = need('MONGO_URI');
+const DEVICE_KEY = need('DEVICE_KEY');
+const DEVICE_IDS = (need('DEVICE_IDS') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const UPLOAD_DIR = need('UPLOAD_DIR');
+
+if (missing.length) {
+  console.error(`Missing env vars: ${missing.join(', ')}. Copy .env.example to .env and fill it in.`);
+  process.exit(1);
+}
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error('PORT must be an integer between 1 and 65535.');
+  process.exit(1);
+}
+if (DEVICE_KEY === 'change-me' || DEVICE_KEY.length < 16) {
+  console.error('DEVICE_KEY must be changed from the example and be at least 16 characters.');
+  process.exit(1);
+}
+
+export const config = { PORT, MONGO_URI, DEVICE_KEY, DEVICE_IDS, UPLOAD_DIR };
