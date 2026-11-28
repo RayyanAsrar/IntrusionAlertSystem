@@ -1,6 +1,9 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import express from 'express';
 import { config } from '../config.js';
-import { Device, Event } from '../models/index.js';
+import { Device, Event, Photo } from '../models/index.js';
 import { SENSORS, EVENT_TYPES } from '../models/Event.js';
 import { deviceAuth } from '../middleware/deviceAuth.js';
 import { deviceLimiter } from '../middleware/rateLimit.js';
@@ -56,3 +59,53 @@ deviceRouter.post('/events', express.json({ limit: '2kb' }), async (req, res, ne
     next(e);
   }
 });
+
+// ---- Photos -------------------------------------------------------------
+// Raw JPEG body (no base64, no multipart): the CAM just POSTs the bytes it already has.
+const ATTACH_WINDOW_MS = 30_000;
+const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
+
+deviceRouter.post(
+  '/photos',
+  (req, res, next) => {
+    // Reject wrong content types before reading any body.
+    if (!req.is('image/jpeg')) return next(Object.assign(new Error('Content-Type must be image/jpeg'), { status: 415 }));
+    next();
+  },
+  express.raw({ type: 'image/jpeg', limit: '1mb' }),
+  async (req, res, next) => {
+    let filePath;
+    try {
+      const deviceId = req.query.deviceId;
+      checkDeviceId(deviceId);
+      const body = req.body;
+      if (!Buffer.isBuffer(body) || body.length < JPEG_MAGIC.length || !body.subarray(0, 3).equals(JPEG_MAGIC)) {
+        throw bad('Body is not a JPEG');
+      }
+
+      // Random suffix so the name can't be guessed; the folder is never served statically.
+      const filename = `${Date.now()}-${deviceId}-${crypto.randomBytes(6).toString('hex')}.jpg`;
+      filePath = path.resolve(config.UPLOAD_DIR, filename);
+      await fs.writeFile(filePath, body);
+
+      const photo = await Photo.create({ deviceId, filename, size: body.length });
+
+      // Atomic claim: only an event with no photo yet can be taken, so two photos can't grab the same one.
+      const event = await Event.findOneAndUpdate(
+        { type: 'tripped', photoId: null, createdAt: { $gte: new Date(Date.now() - ATTACH_WINDOW_MS) } },
+        { $set: { photoId: photo._id } },
+        { sort: { createdAt: -1 }, returnDocument: 'after' }
+      );
+      if (event) {
+        photo.eventId = event._id;
+        await photo.save();
+      }
+      await touchDevice(deviceId);
+      res.status(201).json({ photoId: photo._id, eventId: event?._id ?? null });
+    } catch (e) {
+      if (filePath) await fs.unlink(filePath).catch(() => {}); // no orphan files if the DB write failed
+      if (e.type === 'entity.too.large') e.status = 413;
+      next(e);
+    }
+  }
+);
