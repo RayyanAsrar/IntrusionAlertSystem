@@ -53,9 +53,10 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 - Server (Phase 1 done, `server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints
   `POST /api/heartbeat`, `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit,
   1 MB JPEG cap). Photos go to `server/uploads/` and attach to the newest un-photographed `tripped` event within
-  30 s. Tested with curl and `scripts/simulate-device.js`. Firmware is not yet pointed at it (Phase 2).
-- Firmware sketches live in `firmware/<name>/<name>.ino`. They still contain real WiFi/keys, so `firmware/` is in
-  `.git/info/exclude` (local-only ignore) until Phase 2 moves secrets to `secrets.h`; then remove that line.
+  30 s. Tested with curl and `scripts/simulate-device.js`. The firmware now posts to it (Phase 2 code written, see
+  Roadmap for the pending hardware check).
+- Firmware sketches live in `firmware/<name>/<name>.ino` and are tracked in git. Real values live only in each
+  sketch folder's git-ignored `secrets.h` (template: `secrets.example.h`).
 - Deferred: reed switch (KY-025 on GPIO 4), flame sensor (the module was destroyed in testing; replace it), PIR, OLED.
 
 ## Hardware and toolchain
@@ -137,9 +138,12 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
 - [ ] Phase 2: firmware changes (CAM posts JPEG to server, S3 posts events and heartbeat)
   - [x] (a) server: two-way event/photo pairing + delayed Drive forwarding (simulator-tested; the real Apps Script
     URL/secret still need to go in `server/.env` for a live Drive/email test)
-  - [ ] (b) secrets.h per sketch + secrets.example.h; remove `firmware/` from `.git/info/exclude`
-  - [ ] (c) CAM posts raw JPEG to the server (photo first, upload second)
-  - [ ] (d) S3 posts events and heartbeats (CAM heartbeat too)
+  - [x] (b) secrets.h per sketch + secrets.example.h; `firmware/` no longer in `.git/info/exclude` (code done)
+  - [x] (c) CAM posts raw JPEG to the server (photo first, upload second) (code done)
+  - [x] (d) S3 posts events and heartbeats (CAM heartbeat too) (code done)
+  - [ ] Hardware verification of (b)-(d): not yet done. Needs: laptop on 2.4 GHz network, `SERVER_HOST` set in both
+    `secrets.h`, both sketches uploaded, `APPS_SCRIPT_URL`/`APPS_SCRIPT_SECRET` in `server/.env`. Sketches were not
+    compiled by me (no arduino-cli here); compile them in Arduino IDE first.
 - [ ] Phase 3: React dashboard (live status, event timeline with photo thumbnails)
 - [ ] Phase 4: login, arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED

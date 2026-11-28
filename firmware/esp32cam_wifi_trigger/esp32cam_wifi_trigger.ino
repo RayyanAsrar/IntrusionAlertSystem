@@ -40,6 +40,8 @@ volatile bool triggerRequested = false;
 bool camReady = false;
 unsigned long lastShot = 0;
 bool hasShot = false;
+const unsigned long HEARTBEAT_MS = 30000;   // tell the server we are alive every 30 s
+unsigned long lastHeartbeat = 0;
 
 bool initCamera() {
   camera_config_t config = {};
@@ -117,6 +119,21 @@ bool sendPhoto(const char* reason) {
   return code == 201;
 }
 
+// Lets the dashboard show the camera as online/offline. A failure here is only logged.
+void sendHeartbeat() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  WiFiClient client;
+  HTTPClient http;
+  http.begin(client, SERVER_HOST, SERVER_PORT, "/api/heartbeat");
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("x-device-key", DEVICE_KEY);
+  http.setConnectTimeout(2000);
+  http.setTimeout(3000);
+  String body = String("{\"deviceId\":\"cam1\",\"rssi\":") + (int)WiFi.RSSI() + ",\"state\":\"ready\"}";
+  Serial.printf("Heartbeat HTTP status: %d\n", http.POST(body));
+  http.end();
+}
+
 // The S3 calls this address. We only set a flag and answer straight away;
 // the photo is taken in loop().
 void handleTrigger() {
@@ -148,6 +165,8 @@ void setup() {
   server.begin();
 
   Serial.println(sendPhoto("boot") ? "Boot test uploaded" : "Boot test failed");
+  sendHeartbeat();
+  lastHeartbeat = millis();
   Serial.println("Ready. Waiting for a trigger request (or type 'p' + Enter).");
 }
 
@@ -167,6 +186,12 @@ void loop() {
     } else {
       Serial.println("Trigger ignored (cooldown)");
     }
+  }
+
+  // Skip while a trigger is waiting: the photo comes first, the heartbeat can wait a loop.
+  if (!triggerRequested && millis() - lastHeartbeat > HEARTBEAT_MS) {
+    lastHeartbeat = millis();
+    sendHeartbeat();
   }
 
   if (Serial.available() && Serial.read() == 'p') {

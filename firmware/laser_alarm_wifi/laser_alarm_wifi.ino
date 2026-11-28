@@ -21,6 +21,8 @@ int lowCount = 0;
 bool armed = false;
 bool alarmOn = false;
 unsigned long lastPrint = 0;
+const unsigned long HEARTBEAT_MS = 30000;   // tell the server we are alive every 30 s
+unsigned long lastHeartbeat = 0;
 
 IPAddress camIP;
 bool camKnown = false;
@@ -74,6 +76,33 @@ void triggerCamera() {
   if (code != 200) camKnown = false;     // look for the camera again next time
 }
 
+// ---- Reporting to the server. The server is only an observer: the alarm and the camera trigger must
+// work even if it is down, so every call has short timeouts and a failure is just logged.
+int postJson(const char* path, const String& body) {
+  if (WiFi.status() != WL_CONNECTED) return -1;
+  WiFiClient client;
+  HTTPClient http;
+  http.begin(client, SERVER_HOST, SERVER_PORT, path);
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("x-device-key", DEVICE_KEY);
+  http.setConnectTimeout(1000);
+  http.setTimeout(1500);
+  int code = http.POST(body);
+  http.end();
+  return code;
+}
+
+void postEvent(const char* type) {
+  String body = String("{\"deviceId\":\"s3\",\"sensor\":\"laser\",\"type\":\"") + type + "\"}";
+  Serial.printf("Event %s HTTP status: %d\n", type, postJson("/api/events", body));
+}
+
+void sendHeartbeat() {
+  const char* state = alarmOn ? "alarm" : (armed ? "armed" : "not armed");
+  String body = String("{\"deviceId\":\"s3\",\"rssi\":") + (int)WiFi.RSSI() + ",\"state\":\"" + state + "\"}";
+  Serial.printf("Heartbeat HTTP status: %d\n", postJson("/api/heartbeat", body));
+}
+
 void calibrate() {
   alarmOn = false;
   lowCount = 0;
@@ -96,6 +125,7 @@ void calibrate() {
   } else {
     armed = true;
     Serial.println("Armed. Break the beam to test.");
+    postEvent("armed");
   }
 }
 
@@ -109,6 +139,8 @@ void setup() {
   Serial.println("Laser tripwire starting...");
   connectWifi();                     // connect first so calibration includes WiFi's effect on readings
   calibrate();
+  sendHeartbeat();
+  lastHeartbeat = millis();
 }
 
 void loop() {
@@ -125,8 +157,14 @@ void loop() {
       alarmOn = true;
       Serial.println("INTRUDER: beam broken!");
       digitalWrite(BUZZER_PIN, HIGH);                // start the buzzer before the network call
-      triggerCamera();
+      triggerCamera();                               // camera first: the intruder must be in frame
+      postEvent("tripped");                          // then tell the server (the server pairs it with the photo)
     }
+  }
+
+  if (millis() - lastHeartbeat > HEARTBEAT_MS) {
+    lastHeartbeat = millis();
+    sendHeartbeat();
   }
 
   // Latched alarm: beeps twice a second until you re-arm with 'r'

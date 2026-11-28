@@ -51,16 +51,34 @@ New-NetFirewallRule -DisplayName "IntrusionAlert server (TCP 5000)" -Direction I
 If Windows shows its own "allow Node.js" popup, cancel it. Check from a phone on the same WiFi:
 `http://<printed-ip>:5000/api/health` should return `{"ok":true,"db":"connected"}`.
 
+**After every network switch** (laptop moves to a different WiFi or hotspot):
+1. Read the new LAN IP from the server's startup log.
+2. Set `SERVER_HOST` to it in `firmware/laser_alarm_wifi/secrets.h` and `firmware/esp32cam_wifi_trigger/secrets.h`,
+   then re-upload both sketches (press RESET on the CAM afterwards).
+3. Re-run the phone check above.
+4. Re-run the firewall check: the rule above must cover the new network's profile (Private or Public).
+
+## Firmware secrets
+Each sketch folder has a `secrets.example.h`. Copy it to `secrets.h` (git-ignored) and fill in: `WIFI_SSID`,
+`WIFI_PASS`, `TRIGGER_KEY` (same in both sketches), `SERVER_HOST` (the laptop's IP), `SERVER_PORT` and `DEVICE_KEY`
+(the same value as `DEVICE_KEY` in `server/.env`). The Google Apps Script URL and secret are **not** in firmware:
+they go in `server/.env` (`APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET`), and the server forwards each photo to Drive.
+
 ## Test without hardware
 From `server/`, with the server running in another terminal:
 ```powershell
-npm run sim -- trip                 # heartbeat, tripped event, 2 s pause, photo
+npm run sim -- trip                 # heartbeat, tripped event, 2 s pause, photo (reason trigger)
+npm run sim -- trip-photo-first     # heartbeat, photo, 1 s pause, tripped event (the likely real order)
 npm run sim -- heartbeat
 npm run sim -- event cleared
-npm run sim -- photo path\to\x.jpg
+npm run sim -- photo path\to\x.jpg [trigger|boot|manual]   # path "" = built-in JPEG; default reason: manual
 ```
 In Compass, database `intrusion`: the new `events` document has a `photoId`, and the `photos` document has the
-matching `eventId`. A photo uploaded with no unclaimed `tripped` event in the last 30 s is stored with `eventId: null`.
+matching `eventId`. Pairing works in either order: a photo claims a `tripped` event from the last 30 s, and a
+`tripped` event claims a `trigger` photo from the last 10 s. Only `trigger` photos pair; `boot` and `manual` never do.
+With `APPS_SCRIPT_URL`/`APPS_SCRIPT_SECRET` set, about 5 s after each photo the server copies it to Drive and
+`photos.drive.status` becomes `sent` (or `failed` with a short error). The alarm email goes out when the photo's reason
+is `trigger` or it is linked to a `tripped` event.
 
 ## API (device endpoints)
 All require the header `x-device-key: <DEVICE_KEY>`, accept `deviceId` values from `DEVICE_IDS` (`s3`, `cam1`), and
@@ -71,7 +89,7 @@ are limited to 60 requests/minute per IP. Errors are JSON: `{ "error": "..." }`.
 | `GET /api/health` (no key) | | 200 `{ ok, db }` |
 | `POST /api/heartbeat` | JSON `{ deviceId, rssi (-120..0), state (<=32 chars) }` | 200 |
 | `POST /api/events` | JSON `{ deviceId, sensor: laser\|reed\|pir\|flame, type: tripped\|armed\|cleared }` | 201 event |
-| `POST /api/photos?deviceId=cam1` | raw JPEG, `Content-Type: image/jpeg`, max 1 MB | 201 `{ photoId, eventId }` |
+| `POST /api/photos?deviceId=cam1&reason=trigger\|boot\|manual` (default `trigger`) | raw JPEG, `Content-Type: image/jpeg`, max 1 MB | 201 `{ photoId, eventId }` |
 
 Failures: 400 invalid payload, 401 bad key, 413 over 1 MB, 415 wrong content type, 429 rate limited.
 
