@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { api } from '@/lib/api'
+import { addEvent, addPhoto, mergePage } from '@/lib/merge'
+import { useLive } from '@/lib/useLive'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import DeviceCard from '@/components/DeviceCard'
-import Timeline, { itemKey } from '@/components/Timeline'
+import Timeline from '@/components/Timeline'
 
 const PAGE = 30
 
@@ -21,11 +24,20 @@ function useNow(ms = 1000) {
 export default function Dashboard({ username, onLogout }) {
   const [devices, setDevices] = useState(null)
   const [skew, setSkew] = useState(0) // serverTime - our clock, so relative times are right even if the phone's clock is off
-  const [items, setItems] = useState(null) // null = loading
+  const [items, setItems] = useState(null) // null = first load not done
   const [nextBefore, setNextBefore] = useState(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const clock = useNow()
+
+  // eventId -> photoId links from photo:new messages. Two messages can cross (the photo's arrives before its event's),
+  // so we remember the link and apply it when the event row shows up.
+  const photoLinks = useRef(new Map())
+
+  const fail = useCallback((e) => {
+    if (e.status === 401) onLogout() // session expired
+    else setError(e.message)
+  }, [onLogout])
 
   const loadDevices = useCallback(async () => {
     try {
@@ -34,40 +46,58 @@ export default function Dashboard({ username, onLogout }) {
       setDevices(data.devices)
       setError('')
     } catch (e) {
-      if (e.status === 401) onLogout() // session expired
-      else setError(e.message)
+      fail(e)
     }
-  }, [onLogout])
+  }, [fail])
 
+  // First page. Merged into what we already show, so a reconnect refetch doesn't discard older pages the user loaded.
   const loadTimeline = useCallback(async () => {
     try {
       const page = await api(`/api/timeline?limit=${PAGE}`)
-      setItems(page.items)
-      setNextBefore(page.nextBefore)
+      setItems((cur) => (cur ? mergePage(cur, page.items) : page.items))
+      setNextBefore((cur) => cur ?? page.nextBefore)
     } catch (e) {
-      if (e.status === 401) onLogout()
-      else setError(e.message)
+      fail(e)
     }
-  }, [onLogout])
+  }, [fail])
 
   // The cursor is the oldest item's createdAt, so events arriving meanwhile can't shift or duplicate pages.
   async function loadMore() {
     setLoadingMore(true)
     try {
       const page = await api(`/api/timeline?limit=${PAGE}&before=${encodeURIComponent(nextBefore)}`)
-      setItems((cur) => {
-        const seen = new Set(cur.map(itemKey))
-        return [...cur, ...page.items.filter((i) => !seen.has(itemKey(i)))]
-      })
+      setItems((cur) => mergePage(cur, page.items))
       setNextBefore(page.nextBefore)
     } catch (e) {
-      setError(e.message)
+      fail(e)
     } finally {
       setLoadingMore(false)
     }
   }
 
-  useEffect(() => { loadDevices(); loadTimeline() }, [loadDevices, loadTimeline])
+  const live = useLive({
+    // Every (re)connect, including the first: closes the gap between the initial fetch and the socket coming up.
+    onConnect: () => { loadDevices(); loadTimeline() },
+    onUnauthorized: onLogout,
+    onDevice: (d) => setDevices((cur) => (cur ? cur.map((x) => (x.deviceId === d.deviceId ? d : x)) : cur)),
+    onEvent: (ev) => {
+      const link = photoLinks.current.get(ev._id) ?? null
+      setItems((cur) => (cur ? addEvent(cur, ev, { fresh: ev.type === 'tripped', link }) : cur))
+    },
+    onPhoto: (ph) => {
+      if (ph.eventId) {
+        if (photoLinks.current.size > 200) photoLinks.current.clear()
+        photoLinks.current.set(ph.eventId, ph._id)
+      }
+      setItems((cur) => (cur ? addPhoto(cur, ph) : cur))
+    },
+  })
+
+  // Initial load; also covers the case where the socket can't connect at all.
+  useEffect(() => {
+    loadDevices()
+    loadTimeline()
+  }, [loadDevices, loadTimeline])
 
   const now = clock + skew
 
@@ -75,7 +105,11 @@ export default function Dashboard({ username, onLogout }) {
     <div className="mx-auto min-h-svh w-full max-w-3xl px-4 pb-10">
       <header className="flex items-center justify-between py-4">
         <h1 className="text-base font-medium">Intrusion Alert</h1>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-xs" role="status">
+            <span aria-hidden className={cn('size-1.5 rounded-full', live ? 'bg-online' : 'bg-muted-foreground/40')} />
+            {live ? 'Live' : 'Reconnecting…'}
+          </span>
           <span className="hidden sm:inline">{username}</span>
           <Button variant="ghost" size="sm" onClick={onLogout} aria-label="Sign out">
             <LogOut className="size-4" />

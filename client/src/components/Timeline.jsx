@@ -5,11 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { itemKey } from '@/lib/merge'
 
 const SENSOR_NAMES = { laser: 'Laser tripwire', reed: 'Door', pir: 'Motion', flame: 'Flame' }
 const DEVICE_NAMES = { s3: 'Laser tripwire board', cam1: 'Camera' }
-
-export const itemKey = (item) => `${item.kind}:${item._id}`
 
 function when(iso) {
   const d = new Date(iso)
