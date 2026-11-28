@@ -18,7 +18,8 @@ dashboardRouter.get('/devices', requireUser, async (req, res, next) => {
     const docs = await Device.find({ deviceId: { $in: config.DEVICE_IDS } }).lean();
     const byId = new Map(docs.map((d) => [d.deviceId, d]));
     res.set('Cache-Control', 'no-store');
-    res.json({ devices: config.DEVICE_IDS.map((id) => deviceItem(id, byId.get(id))) });
+    // serverTime lets the client show "last seen N s ago" without trusting its own clock (a phone can be minutes off).
+    res.json({ serverTime: new Date(), devices: config.DEVICE_IDS.map((id) => deviceItem(id, byId.get(id))) });
   } catch (e) {
     next(e);
   }
