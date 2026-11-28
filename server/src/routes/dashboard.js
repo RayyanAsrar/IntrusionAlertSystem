@@ -62,7 +62,10 @@ dashboardRouter.get('/photos/:id/file', requireUser, async (req, res, next) => {
     const photo = await Photo.findById(id).select('filename').lean();
     if (!photo) throw bad('Photo not found', 404);
     res.set({
-      'Cache-Control': 'private, max-age=86400', // private: browsers may keep it, shared caches may not
+      // private: shared caches may not keep it. no-cache: the browser may keep the file but must revalidate with the
+      // server first (a cheap 304), and this route checks the login cookie before answering. With max-age instead, a
+      // cached photo would still be served after sign-out with no server check at all.
+      'Cache-Control': 'private, no-cache',
       'X-Content-Type-Options': 'nosniff',
     });
     res.sendFile(photo.filename, { root: path.resolve(config.UPLOAD_DIR) }, (err) => {

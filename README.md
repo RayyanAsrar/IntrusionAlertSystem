@@ -1,10 +1,10 @@
 # Smart Multi-Zone Intrusion & Hazard Alert System
 
 A laser tripwire (ESP32-S3) trips a buzzer and triggers an ESP32-CAM to take a photo. A local Node/Express +
-MongoDB server logs events and stores photos. A React dashboard (Phase 3) will show them. Everything runs on one
-laptop on the home WiFi: no cloud.
+MongoDB server logs events and stores photos. A login-protected React dashboard shows devices, events and photos live.
+Everything runs on one laptop on the home WiFi: no cloud.
 
-Status: **Phase 1** (server, models, device endpoints, simulator) is done. Firmware and dashboard come next.
+Status: Phases 1-3 are done (server, firmware, live dashboard). Phase 4 (email alerts, arm/disarm) is next.
 See [CLAUDE.md](CLAUDE.md) for the full design and roadmap.
 
 ## Prerequisites
@@ -36,18 +36,36 @@ npm run create-admin -- admin
 Running it again for the same username resets the password.
 
 ## Run
+**Normal use (one port).** Build the dashboard once (and again after any change in `client/`), then start the server.
+Use `npm start`, not `npm run dev`, while the boards are running: watch mode restarts the server and can drop an upload.
 ```powershell
-cd server
-npm run dev
+cd client
+npm install        # first time only
+npm run build
+cd ..\server
+npm start
 ```
 Expected output:
 ```
+Serving dashboard from ...\client\dist
 MongoDB connected
 Listening on 0.0.0.0:5000
   http://192.168.0.113:5000  (Wi-Fi)
 ```
+Open `http://localhost:5000` (or the printed LAN URL on your phone) and sign in. If the build is missing, the server
+prints `Dashboard build not found` and serves the API only.
+
 The server listens on every network interface and prints the current LAN URLs. The laptop's IP changes when you
 switch networks (for example from the 5 GHz home WiFi to a 2.4 GHz hotspot for the boards), so read it from here.
+
+**Developing the dashboard.** With the server running as above, in a second terminal:
+```powershell
+cd client
+npm run dev        # http://localhost:5173, localhost only, proxies /api and /socket.io to port 5000
+npm test           # unit tests for the live-update merge rules
+```
+**Live feed in a terminal** (prints every Socket.IO message the dashboard receives; password is typed hidden):
+`cd server` then `npm run watch -- admin`.
 
 ## Network and firewall
 ESP32 boards only join 2.4 GHz WiFi, so the laptop must be on the same 2.4 GHz network for hardware tests.
@@ -121,6 +139,19 @@ curl.exe http://localhost:5000/api/auth/me                    # 401 without the 
 ```
 Login is limited to 10 attempts per 15 minutes per IP. Delete `cookies.txt` afterwards.
 
+## API (dashboard, needs the login cookie)
+| Endpoint | Returns |
+|---|---|
+| `GET /api/devices` | `{ serverTime, devices: [{ deviceId, online, lastSeen, rssi, state }] }`. `online` = heartbeat within 75 s (decided by the server) |
+| `GET /api/timeline?limit=30&before=<ISO>` | `{ items, nextBefore }`: events and unpaired photos merged, newest first, paged by a time cursor |
+| `GET /api/photos/:id/file` | the JPEG (looked up by id; `Cache-Control: private, no-cache` so a signed-out browser can't reuse it) |
+
+Live updates use Socket.IO on the same port; the handshake needs the same cookie. Messages: `device:status`, `event:new`,
+`photo:new`. Without a valid cookie every one of these returns 401 (or the socket connection is refused).
+
 ## Privacy
-Photos are saved in `server/uploads/` with random names and are never served as static files. `.env`, `uploads/` and
-`firmware/**/secrets.h` are git-ignored.
+Photos are saved in `server/uploads/` with random names. The folder is never served as static files: the only way to
+see a photo is `GET /api/photos/:id/file`, which needs the login cookie. Only `client/dist` (the built dashboard) is
+served statically. The session cookie is `httpOnly` and `SameSite=Strict` but not `Secure`, because the LAN uses plain
+HTTP: anyone who can sniff your WiFi could read the cookie and the photos, so keep the network trusted (HTTPS is a
+known gap, for later). `.env`, `uploads/` and `firmware/**/secrets.h` are git-ignored.

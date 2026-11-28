@@ -56,6 +56,13 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit, 1 MB JPEG cap). Photos go
   to `server/uploads/`. Photos and `tripped` events pair in either order (photo claims an event from the last 30 s;
   event claims a `trigger` photo from the last 10 s).
+- Phase 3 dashboard (`client/`: Vite + React + Tailwind + shadcn/ui, dark neutral theme, mobile-first): one admin user
+  (scrypt hash, created with `npm run create-admin`), JWT in an httpOnly SameSite=Strict `session` cookie (not `Secure`:
+  the LAN is HTTP). The cookie guards the REST read routes, the photo file route and the Socket.IO handshake. Device
+  routes use `x-device-key` per route (rate limit, then auth), not per router. Online/offline is decided by the server
+  (no heartbeat for 75 s); a 5 s watcher emits `device:status` when a board goes offline. Express serves `client/dist`
+  with an SPA fallback (never `uploads/`); the photo route sends `Cache-Control: private, no-cache` so a signed-out
+  browser can't reuse a cached photo. Needs `JWT_SECRET` (32+ chars) in `server/.env`; the server refuses to start without it.
 - Firmware sketches live in `firmware/<name>/<name>.ino` and are tracked in git. Real values live only in each
   sketch folder's git-ignored `secrets.h` (template: `secrets.example.h`).
 - Deferred: reed switch (KY-025 on GPIO 4), flame sensor (the module was destroyed in testing; replace it), PIR, OLED.
@@ -99,10 +106,14 @@ Device endpoints (header `x-device-key: <key from .env>`):
   a `tripped` event claims the newest unpaired `trigger` photo from the last 10 s. Only `trigger` photos pair.
 - `POST /api/heartbeat` body `{ deviceId, rssi, state }` every 30 s (for online/offline status)
 
-Dashboard endpoints (JWT login, single admin user):
-- `POST /api/auth/login`, `GET /api/events`, `GET /api/events/:id`, `GET /api/photos/:id/file`
+Dashboard endpoints (JWT cookie, single admin user; implemented):
+- `POST /api/auth/login` (10 tries / 15 min / IP), `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET /api/devices` (every configured device, `online` decided by the server, `serverTime`)
+- `GET /api/timeline?limit&before` (events + unpaired photos, newest first, cursor paging; ids only, never filenames)
+- `GET /api/photos/:id/file` (filename comes from the DB, never from the client)
 
-Socket.IO events: `event:new`, `photo:new`, `device:status`.
+Socket.IO events (same port, same cookie; the payloads have the same shape as the timeline items): `event:new`,
+`photo:new`, `device:status`.
 
 ## Data model (Mongoose)
 - Event: sensor, type, deviceId, createdAt, photoId?
@@ -137,7 +148,11 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - `firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino` -> ESP32-CAM (press RESET after upload)
   - `SERVER_HOST` in both `secrets.h` = the laptop's current IP (read it from the server's startup log); redo it,
     and re-upload both, after every network switch (see the checklist under Network facts)
-- Client dev / build: not created yet (Phase 3)
+- Dashboard login: set `JWT_SECRET` in `server/.env`, then `npm run create-admin -- <username>` (hidden password prompt).
+  `npm run watch -- <username>` prints the live Socket.IO feed in a terminal.
+- Client (from `client/`; first time `npm install`): `npm run build` (then `npm start` in `server/` serves it on
+  port 5000), `npm run dev` (localhost:5173 with proxy to 5000, for developing), `npm test` (merge-rule unit tests).
+  Rebuild after changing anything in `client/`. Use `npm start` (not `dev`) in `server/` while the boards run.
 
 ## Roadmap
 - [x] Laser tripwire, buzzer, camera trigger, photo to Drive
@@ -147,8 +162,10 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] (b) secrets.h per sketch + secrets.example.h; `firmware/` is tracked in git
   - [x] (c) CAM posts raw JPEG to the server (photo first, upload second)
   - [x] (d) S3 posts events and heartbeats (CAM heartbeat too)
-- [ ] Phase 3: React dashboard (live status, event timeline with photo thumbnails)
-- [ ] Phase 4: login, arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts
+- [x] Phase 3: React dashboard (live status, event timeline with photo thumbnails), behind an admin login
+  - [x] steps 1-8 built and tested with a headless browser on a throwaway DB; one-port production serving verified
+  - [ ] real-board + phone check (laptop on the 2.4 GHz network, usual network-switch checklist; no new firmware)
+- [ ] Phase 4: arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts (login is already done)
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
 - [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
   and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home
