@@ -45,6 +45,12 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 - Firmware files: `laser_alarm_wifi.ino` (S3), `esp32cam_wifi_trigger.ino` (CAM). Both compile and work.
 - To replace: the Apps Script upload. The CAM should POST the raw JPEG (`Content-Type: image/jpeg`) to
   `http://<laptop-ip>:5000/api/photos`. Plain HTTP on the LAN needs no TLS and no base64.
+- Server (Phase 1 done, `server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints
+  `POST /api/heartbeat`, `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit,
+  1 MB JPEG cap). Photos go to `server/uploads/` and attach to the newest un-photographed `tripped` event within
+  30 s. Tested with curl and `scripts/simulate-device.js`. Firmware is not yet pointed at it (Phase 2).
+- Firmware sketches live in `firmware/<name>/<name>.ino`. They still contain real WiFi/keys, so `firmware/` is in
+  `.git/info/exclude` (local-only ignore) until Phase 2 moves secrets to `secrets.h`; then remove that line.
 - Deferred: reed switch (KY-025 on GPIO 4), flame sensor (the module was destroyed in testing; replace it), PIR, OLED.
 
 ## Hardware and toolchain
@@ -60,7 +66,12 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 ## Network facts and constraints
 - Home router (PTCL) at 192.168.0.1, subnet 192.168.0.0/24. ESP32s need 2.4 GHz WiFi. The laptop must be on the
   same network, and its IP should be reserved in the router (DHCP reservation) so the boards can find it.
-- Windows Firewall must allow Node on private networks for the server port.
+- The laptop is normally on SweetHome_5G (5 GHz, Windows profile "Public"), which the boards cannot join. For hardware
+  tests the laptop moves to a 2.4 GHz network or hotspot, so its IP and network profile change. The server binds
+  `0.0.0.0` and prints the current LAN URLs at startup; read the IP from there. Laptop IP in firmware: Phase 2.
+  (Windows Mobile Hotspot usually gives the laptop 192.168.137.1.)
+- Firewall: allow inbound TCP 5000 by port, not by program, on Private and Public profiles, `LocalSubnet` only, so it
+  works on whichever network is joined (command in README). Cancel Windows' own "allow Node" popup.
 - Telegram is blocked in Pakistan. Do not use it. Google services and Gmail work.
 - The camera handles one job at a time: upload takes several seconds, and requests wait until it finishes.
 - A weak USB supply or poor signal makes the camera's WiFi flaky (upload error -3, brownout resets).
@@ -97,11 +108,15 @@ built React app, so the whole thing is one port. Alerts: email, plus the dashboa
 - Commit after each working step with a clear message.
 
 ## Commands
-(Fill in as they are created: server dev, client dev, build, simulator.)
+Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, set a long random `DEVICE_KEY`):
+- `npm run dev`: server with auto-restart (`node --watch --env-file=.env`)
+- `npm start`: server without watch
+- `npm run sim -- trip`: fake heartbeat + tripped event + photo. Others: `heartbeat`, `event <type>`, `photo [path]`
+- Client dev / build: not created yet (Phase 3)
 
 ## Roadmap
 - [x] Laser tripwire, buzzer, camera trigger, photo to Drive
-- [ ] Phase 1: server skeleton, MongoDB models, device endpoints, simulator, README
+- [x] Phase 1: server skeleton, MongoDB models, device endpoints, simulator, README
 - [ ] Phase 2: firmware changes (CAM posts JPEG to server, S3 posts events and heartbeat)
 - [ ] Phase 3: React dashboard (live status, event timeline with photo thumbnails)
 - [ ] Phase 4: login, arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts
