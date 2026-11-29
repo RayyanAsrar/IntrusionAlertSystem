@@ -40,16 +40,23 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   a gap of at least 300 ADC counts to arm. Three consecutive low readings trip the alarm. The alarm latches
   and the buzzer beeps until I type `r` in the Serial Monitor (re-calibrate and re-arm).
 - On trip, the S3 starts the buzzer, sends `GET http://espcam.local/trigger?key=<TRIGGER_KEY>` to the camera, then
-  POSTs a `tripped` event to the server. It also POSTs `armed` after each successful calibration and a heartbeat
-  every 30 s (`rssi`, state `armed|alarm|not armed`). Server calls use short timeouts (1 s connect, 1.5 s total).
+  POSTs a `tripped` event to the server. It also POSTs `armed` after each successful calibration, `disarmed` when the
+  dashboard disarms it, and polls `POST /api/heartbeat` every 3 s from a FreeRTOS task on core 0 (`rssi`, state
+  `armed|alarm|not armed|disarmed`, `reset:true` after boot/`r`/safe re-arm until acknowledged). The reply carries
+  `desired: armed|disarmed`; `loop()` (core 1) alone drives laser/buzzer/calibration and acts on it. Disarmed = laser
+  off, buzzer off, beam ignored; Arm = re-calibrate. Disarmed with no server reply for 30 s -> re-arms itself. Boot is
+  always armed. Server calls use short timeouts (1 s connect, 1.5 s total). **Phase 4 S3 firmware not yet verified on
+  the real board.**
 - ESP32-CAM (AI-Thinker, sits on an MB programmer board): serves `/trigger` (replies at once; the photo is taken in
   `loop()`), captures first, then POSTs the raw JPEG to `http://SERVER_HOST:5000/api/photos?deviceId=cam1&reason=...`
   (`trigger`, `boot` at startup, `manual` on Serial `p`). Heartbeat every 30 s. Cooldown 30 s. The camera uploads to
   the server only; it no longer talks to Apps Script.
-- The server forwards each photo to the existing Google Apps Script (Drive copy, plus email) 5 s after replying to
-  the camera: fire-and-forget, result in `photo.drive.status`. Email rule: sent when the photo's `reason` is `trigger`
-  OR it is linked to a `tripped` event, so one lost S3 event POST can't suppress the alarm email. The Apps Script
-  URL and secret live in `server/.env`, not in firmware.
+- Alert pipeline (`server/src/services/alerts.js`), 5 s after replying to the camera, fire-and-forget: (1) alarm rule:
+  the photo's `reason` is `trigger` OR it is linked to a `tripped` event, so one lost S3 event POST can't suppress the
+  alert; (2) rate limit 25 s gap / 50 per 24 h, counted from `photos.email.at`; (3) Nodemailer email with the JPEG
+  attached and a dashboard link (`photo.email.status`); (4) Drive copy via the Apps Script with `notify:false`, or
+  `notify:true` only if the server email failed/isn't configured (then the Apps Script emails, as before). A limited
+  alert sends neither. Gmail creds, Apps Script URL and secret live in `server/.env`, not in firmware.
 - The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
 - Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
@@ -100,16 +107,18 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 
 ## Planned API
 Device endpoints (header `x-device-key: <key from .env>`):
-- `POST /api/events`   body `{ deviceId, sensor, type }` (type: tripped | armed | cleared)
+- `POST /api/events`   body `{ deviceId, sensor, type }` (type: tripped | armed | disarmed | cleared)
 - `POST /api/photos`   raw JPEG body, query `?deviceId=cam1&reason=trigger|boot|manual` (default `trigger`).
   Pairs with a `tripped` event in either order: a photo claims the newest unphotographed event from the last 10 s (30 s mis-paired after the CAM's cooldown);
   a `tripped` event claims the newest unpaired `trigger` photo from the last 10 s. Only `trigger` photos pair.
-- `POST /api/heartbeat` body `{ deviceId, rssi, state }` every 30 s (for online/offline status)
+- `POST /api/heartbeat` body `{ deviceId, rssi, state, reset? }` (CAM every 30 s, S3 every 3 s). Reply `{ ok, lastSeen, desired }`;
+  `reset:true` sets `desired` back to `armed`. Online: S3 within 15 s, CAM within 75 s.
 
 Dashboard endpoints (JWT cookie, single admin user; implemented):
 - `POST /api/auth/login` (10 tries / 15 min / IP), `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/devices` (every configured device, `online` decided by the server, `serverTime`)
 - `GET /api/timeline?limit&before` (events + unpaired photos, newest first, cursor paging; ids only, never filenames)
+- `PUT /api/alarm` body `{ desired: armed|disarmed }` (JSON only; 409 when disarming an offline S3)
 - `GET /api/photos/:id/file` (filename comes from the DB, never from the client)
 
 Socket.IO events (same port, same cookie; the payloads have the same shape as the timeline items): `event:new`,
@@ -118,7 +127,7 @@ Socket.IO events (same port, same cookie; the payloads have the same shape as th
 ## Data model (Mongoose)
 - Event: sensor, type, deviceId, createdAt, photoId?
 - Photo: eventId?, filename, size, createdAt
-- Device: deviceId, lastSeen, rssi, state
+- Device: deviceId, lastSeen, rssi, state, desired (armed|disarmed)
 - User: username, passwordHash
 
 ## Tech choices
@@ -140,7 +149,11 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
 - `npm start`: server without watch
 - `npm run sim -- trip`: fake heartbeat + tripped event, then photo. `trip-photo-first`: photo, then event (the likely
   real order). Others: `heartbeat`, `event <type>`, `photo [path] [reason]` (`""` = built-in JPEG; reason
-  `trigger|boot|manual`, default `manual` in the simulator so it never sends the alarm email)
+  `trigger|boot|manual`, default `manual` in the simulator so it never sends the alarm email). `s3`: behaves like the
+  S3 board (polls every 3 s, follows Disarm/Arm from the dashboard, Ctrl-C to stop).
+- Email: set `SMTP_USER`, `SMTP_APP_PASSWORD` (Gmail app password), optional `ALERT_TO`, `DASHBOARD_URL` in `server/.env`,
+  then `npm run test-email` sends one test mail. `npm test` (server and client) runs the automated tests; server tests use
+  a throwaway `intrusion_test_*` database, temp uploads, a free port, a fake SMTP server and a fake Apps Script.
 - Optional `.env`: `APPS_SCRIPT_URL` + `APPS_SCRIPT_SECRET` turn on the Drive/email copy (blank = photos marked `skipped`).
   After editing `Code.gs`, redeploy via Deploy > Manage deployments > edit > New version (the URL stays the same).
 - Firmware (Arduino IDE; first time copy each sketch's `secrets.example.h` to `secrets.h` and fill it in):
@@ -170,6 +183,8 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 2: alert pipeline (server email first, Apps Script `notify` only as fallback, rate limit 25 s / 50 per day), tests in `server/test` (`npm test`)
   - [x] step 3: server arm/disarm (`Device.desired`, heartbeat reply + `reset`, `PUT /api/alarm`, S3 online after 15 s, `npm run sim -- s3`)
   - [x] step 4: dashboard Arm/Disarm button on the S3 card (shows the board's reported state, "waiting" until it catches up)
+  - [x] step 5 (written, not yet verified on the board): S3 firmware polls every 3 s and follows the dashboard
+  - [ ] real-board check: S3 arm/disarm table, one real alarm email with photo + link, wrong-app-password fallback
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
 - [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
   and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home

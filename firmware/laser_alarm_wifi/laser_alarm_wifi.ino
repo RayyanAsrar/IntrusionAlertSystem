@@ -2,6 +2,8 @@
 // Laser S -> GPIO 11 | LDR S -> GPIO 2 | buzzer via 2SC945 on GPIO 10
 // No wire to the camera: when the beam breaks, this board sends an HTTP request to it.
 // Serial Monitor at 115200. Type 'r' + Enter to re-calibrate and re-arm.
+// Arm/disarm comes from the dashboard: a background task (core 0) polls the server every 3 s and the reply says
+// "armed" or "disarmed". loop() (core 1) is the only code that touches the laser, buzzer and calibration.
 
 #include <WiFi.h>
 #include <ESPmDNS.h>
@@ -18,11 +20,20 @@ const int TRIP_COUNT = 3;     // consecutive low readings needed to trip
 
 int threshold = 0;
 int lowCount = 0;
-bool armed = false;
-bool alarmOn = false;
+// volatile: read by the server-polling task on the other core. Only loop() ever writes these.
+volatile bool armed = false;
+volatile bool alarmOn = false;
+volatile bool disarmed = false;      // true = the dashboard disarmed us: laser off, beam ignored, no alarms
 unsigned long lastPrint = 0;
-const unsigned long HEARTBEAT_MS = 30000;   // tell the server we are alive every 30 s
-unsigned long lastHeartbeat = 0;
+
+const unsigned long POLL_MS = 3000;            // ask the server for the desired state every 3 s
+const unsigned long SAFE_REARM_MS = 30000;     // disarmed and no server reply for this long -> arm again (safe default)
+
+// Shared with the polling task. The task only writes these; loop() reacts to them.
+volatile uint8_t serverDesired = 0;            // 0 = unknown, 1 = armed, 2 = disarmed (last valid server reply)
+volatile unsigned long lastReplyMs = 0;        // millis() of the last valid server reply
+volatile uint32_t resetSeq = 1;                // bumped by loop() on boot / 'r' / safe re-arm: tells the server to forget 'disarmed'
+
 
 IPAddress camIP;
 bool camKnown = false;
@@ -78,7 +89,7 @@ void triggerCamera() {
 
 // ---- Reporting to the server. The server is only an observer: the alarm and the camera trigger must
 // work even if it is down, so every call has short timeouts and a failure is just logged.
-int postJson(const char* path, const String& body) {
+int postJson(const char* path, const String& body, String* reply) {
   if (WiFi.status() != WL_CONNECTED) return -1;
   WiFiClient client;
   HTTPClient http;
@@ -88,22 +99,49 @@ int postJson(const char* path, const String& body) {
   http.setConnectTimeout(1000);
   http.setTimeout(1500);
   int code = http.POST(body);
+  if (reply && code > 0) *reply = http.getString();
   http.end();
   return code;
 }
 
 void postEvent(const char* type) {
   String body = String("{\"deviceId\":\"s3\",\"sensor\":\"laser\",\"type\":\"") + type + "\"}";
-  Serial.printf("Event %s HTTP status: %d\n", type, postJson("/api/events", body));
+  Serial.printf("Event %s HTTP status: %d\n", type, postJson("/api/events", body, nullptr));
 }
 
-void sendHeartbeat() {
-  const char* state = alarmOn ? "alarm" : (armed ? "armed" : "not armed");
-  String body = String("{\"deviceId\":\"s3\",\"rssi\":") + (int)WiFi.RSSI() + ",\"state\":\"" + state + "\"}";
-  Serial.printf("Heartbeat HTTP status: %d\n", postJson("/api/heartbeat", body));
+const char* stateName() {
+  return alarmOn ? "alarm" : (disarmed ? "disarmed" : (armed ? "armed" : "not armed"));
+}
+
+// Runs on core 0, so a slow or dead server can never stall the tripwire in loop(). Each poll reports our real state
+// and the reply carries the dashboard's wish. reset:true is repeated until a reply confirms it, so a lost message
+// can't leave the server thinking we are still disarmed after a reboot.
+void serverTask(void*) {
+  uint32_t ackedSeq = 0;
+  bool linkUp = false;
+  for (;;) {
+    vTaskDelay(POLL_MS / portTICK_PERIOD_MS);
+    uint32_t seq = resetSeq;
+    String body = String("{\"deviceId\":\"s3\",\"rssi\":") + (int)WiFi.RSSI() + ",\"state\":\"" + stateName() + "\"";
+    if (seq != ackedSeq) body += ",\"reset\":true";
+    body += "}";
+    String reply;
+    int code = postJson("/api/heartbeat", body, &reply);
+    bool gotDesired = (code == 200) && (reply.indexOf("\"desired\":\"") >= 0);
+    if (gotDesired && seq == resetSeq) {       // a reply to a request sent before a newer reset is stale: ignore it
+      ackedSeq = seq;
+      serverDesired = (reply.indexOf("\"desired\":\"disarmed\"") >= 0) ? 2 : 1;
+      lastReplyMs = millis();
+      if (!linkUp) { linkUp = true; Serial.printf("Server link OK (desired: %s)\n", serverDesired == 2 ? "disarmed" : "armed"); }
+    } else if (!gotDesired && linkUp) {
+      linkUp = false;
+      Serial.printf("Server link lost (HTTP %d). The alarm keeps working.\n", code);
+    }
+  }
 }
 
 void calibrate() {
+  disarmed = false;
   alarmOn = false;
   lowCount = 0;
   digitalWrite(BUZZER_PIN, LOW);
@@ -139,17 +177,52 @@ void setup() {
   Serial.println("Laser tripwire starting...");
   connectWifi();                     // connect first so calibration includes WiFi's effect on readings
   calibrate();
-  sendHeartbeat();
-  lastHeartbeat = millis();
+  lastReplyMs = millis();
+  xTaskCreatePinnedToCore(serverTask, "server", 8192, NULL, 1, NULL, 0);   // core 0: network polling
+}
+
+void doDisarm() {
+  Serial.println("Dashboard: DISARM (laser off, beam ignored)");
+  disarmed = true;
+  armed = false;
+  alarmOn = false;
+  lowCount = 0;
+  digitalWrite(LASER_PIN, LOW);
+  digitalWrite(BUZZER_PIN, LOW);
+  postEvent("disarmed");
+}
+
+// Re-arming always re-calibrates: the laser was off, and the room light may have changed.
+void doArm() {
+  Serial.println("Dashboard: ARM -> re-calibrating");
+  calibrate();
+}
+
+// Reboot-equivalent: from now on tell the server to forget 'disarmed'.
+void armAndTellServer() {
+  serverDesired = 0;
+  resetSeq = resetSeq + 1;
+  calibrate();
 }
 
 void loop() {
   if (Serial.available()) {
     char c = Serial.read();
-    if (c == 'r') calibrate();
+    if (c == 'r') armAndTellServer();
   }
 
-  int v = readAvg();
+  // Dashboard commands (level-triggered: we compare the wish with what we are doing, so a missed poll costs nothing)
+  uint8_t want = serverDesired;
+  if (want == 2 && !disarmed) doDisarm();
+  else if (want == 1 && disarmed) doArm();
+
+  // Safe default: disarmed but the server has been silent for 30 s -> arm again, without waiting for it.
+  if (disarmed && millis() - lastReplyMs > SAFE_REARM_MS) {
+    Serial.println("No server reply for 30 s while disarmed -> re-arming");
+    armAndTellServer();
+  }
+
+  int v = disarmed ? 0 : readAvg();
 
   if (armed) {
     lowCount = (v < threshold) ? lowCount + 1 : 0;   // debounce: need several low readings in a row
@@ -162,18 +235,13 @@ void loop() {
     }
   }
 
-  if (millis() - lastHeartbeat > HEARTBEAT_MS) {
-    lastHeartbeat = millis();
-    sendHeartbeat();
-  }
-
-  // Latched alarm: beeps twice a second until you re-arm with 'r'
+  // Latched alarm: beeps twice a second until you disarm from the dashboard or re-arm with 'r'
   digitalWrite(BUZZER_PIN, (alarmOn && ((millis() / 250) % 2 == 0)) ? HIGH : LOW);
 
   if (millis() - lastPrint > 200) {
     lastPrint = millis();
     Serial.printf("value=%4d  threshold=%4d  %s\n", v, threshold,
-                  alarmOn ? "ALARM" : (armed ? "armed" : "not armed"));
+                  alarmOn ? "ALARM" : stateName());
   }
   delay(5);
 }
