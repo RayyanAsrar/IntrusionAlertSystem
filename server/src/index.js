@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { config } from './config.js';
@@ -8,6 +7,7 @@ import { app } from './app.js';
 import * as models from './models/index.js';
 import { initRealtime } from './realtime.js';
 import { startPresenceWatcher } from './services/deviceStatus.js';
+import { lanUrls } from './services/lanUrls.js';
 
 fs.mkdirSync(path.resolve(config.UPLOAD_DIR), { recursive: true });
 
@@ -25,11 +25,5 @@ startPresenceWatcher();
 server.listen(config.PORT, '0.0.0.0', () => {
   console.log(`Listening on 0.0.0.0:${config.PORT}`);
   // The laptop's IP changes with the network (5 GHz home WiFi vs a 2.4 GHz hotspot), so print the current ones.
-  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
-    for (const a of addrs ?? []) {
-      if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) {
-        console.log(`  http://${a.address}:${config.PORT}  (${name})`);
-      }
-    }
-  }
+  for (const { name, url } of lanUrls(config.PORT)) console.log(`  ${url}  (${name})`);
 });

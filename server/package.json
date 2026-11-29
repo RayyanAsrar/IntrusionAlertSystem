@@ -8,7 +8,9 @@
     "start": "node --env-file=.env src/index.js",
     "create-admin": "node --env-file=.env scripts/create-admin.js",
     "watch": "node --env-file=.env scripts/watch-live.js",
-    "sim":"node --env-file=.env ../scripts/simulate-device.js"
+    "sim": "node --env-file=.env ../scripts/simulate-device.js",
+    "test-email": "node --env-file=.env scripts/test-email.js",
+    "test": "node --test --test-force-exit test/"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
@@ -16,9 +18,11 @@
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
+    "nodemailer": "^10.6.1",
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "smtp-server": "^3.21.7",
     "socket.io-client": "^4.8.4"
   }
 }

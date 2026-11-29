@@ -37,7 +37,20 @@ const APPS_SCRIPT_SECRET = process.env.APPS_SCRIPT_SECRET?.trim() || '';
 // Wait before forwarding so a late S3 event can still link to the photo (and lend its sensor name).
 const DRIVE_FORWARD_DELAY_MS = 5000;
 
+// Optional: server-sent alert email (Gmail + app password). Blank = off; Apps Script keeps sending the email.
+const SMTP_USER = process.env.SMTP_USER?.trim() || '';
+const SMTP_APP_PASSWORD = (process.env.SMTP_APP_PASSWORD ?? '').replace(/\s+/g, ''); // Google shows it in groups of 4
+const ALERT_TO = process.env.ALERT_TO?.trim() || SMTP_USER;
+const DASHBOARD_URL = process.env.DASHBOARD_URL?.trim().replace(/\/+$/, '') || '';
+const SMTP_HOST = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com'; // overridden only by automated tests
+const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
+// Rate limit for alert emails (separate from the camera's own 30 s cooldown). 25 s, not 30: upload jitter must not
+// make a real second photo look too early.
+const ALERT_MIN_GAP_MS = Number(process.env.ALERT_MIN_GAP_MS || 25_000);
+const ALERT_MAX_PER_DAY = Number(process.env.ALERT_MAX_PER_DAY || 50);
+
 export const config = {
   PORT, MONGO_URI, DEVICE_KEY, DEVICE_IDS, UPLOAD_DIR, JWT_SECRET,
   APPS_SCRIPT_URL, APPS_SCRIPT_SECRET, DRIVE_FORWARD_DELAY_MS,
+  SMTP_USER, SMTP_APP_PASSWORD, ALERT_TO, DASHBOARD_URL, SMTP_HOST, SMTP_PORT, ALERT_MIN_GAP_MS, ALERT_MAX_PER_DAY,
 };

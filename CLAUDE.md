@@ -164,8 +164,9 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] (d) S3 posts events and heartbeats (CAM heartbeat too)
 - [x] Phase 3: React dashboard (live status, event timeline with photo thumbnails), behind an admin login
   - [x] steps 1-8 built and tested with a headless browser on a throwaway DB; one-port production serving verified
-  - [ ] real-board + phone check (laptop on the 2.4 GHz network, usual network-switch checklist; no new firmware)
-- [ ] Phase 4: arm/disarm from dashboard (S3 gets a small HTTP command endpoint), email alerts (login is already done)
+  - [x] real-board + phone check (laptop on the 2.4 GHz network, usual network-switch checklist; no new firmware)
+- [ ] Phase 4: arm/disarm from dashboard (S3 pulls desired state in its heartbeat reply), server-sent email alerts (Nodemailer)
+  - [x] step 1: mailer + `npm run test-email`
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
 - [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
   and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home
