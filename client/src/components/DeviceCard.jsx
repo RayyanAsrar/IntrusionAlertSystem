@@ -1,5 +1,7 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { alarmControl } from '@/lib/alarmControl'
 import { cn } from '@/lib/utils'
 
 const LABELS = {
@@ -17,9 +19,10 @@ function ago(ms) {
 }
 
 // Online/offline comes from the server. `now` is already corrected to the server's clock by the caller.
-export default function DeviceCard({ device, now }) {
+export default function DeviceCard({ device, now, onSetDesired, busy = false, controlError = '' }) {
   const label = LABELS[device.deviceId] ?? { name: device.deviceId, hint: device.deviceId }
   const alarm = device.online && device.state === 'alarm'
+  const control = alarmControl(device)
   const weak = device.online && device.rssi != null && device.rssi < WEAK_RSSI
 
   return (
@@ -55,6 +58,24 @@ export default function DeviceCard({ device, now }) {
           )}
           <span>{device.lastSeen ? `Last seen ${ago(now - new Date(device.lastSeen).getTime())}` : 'Never seen'}</span>
         </div>
+
+        {control && (
+          <div className="space-y-2 border-t pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <Button
+                size="sm"
+                variant={control.action === 'disarmed' ? 'outline' : 'default'}
+                disabled={control.disabled || busy}
+                onClick={() => onSetDesired(device.deviceId, control.action)}
+              >
+                {busy ? 'Sending…' : control.label}
+              </Button>
+              {control.waiting && <span className="text-xs text-muted-foreground" role="status">{control.note}</span>}
+            </div>
+            {!control.waiting && control.note && <p className="text-xs text-muted-foreground">{control.note}</p>}
+            {controlError && <p role="alert" className="text-xs text-alarm">{controlError}</p>}
+          </div>
+        )}
       </CardContent>
     </Card>
   )

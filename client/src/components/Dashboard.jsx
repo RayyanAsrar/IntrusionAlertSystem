@@ -28,6 +28,8 @@ export default function Dashboard({ username, onLogout }) {
   const [nextBefore, setNextBefore] = useState(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const [busyId, setBusyId] = useState(null) // device whose arm/disarm request is in flight
+  const [controlError, setControlError] = useState({}) // deviceId -> message
   const clock = useNow()
 
   // eventId -> photoId links from photo:new messages. Two messages can cross (the photo's arrives before its event's),
@@ -49,6 +51,21 @@ export default function Dashboard({ username, onLogout }) {
       fail(e)
     }
   }, [fail])
+
+  // The reply and the Socket.IO message carry the same device shape, so either one updates the card.
+  async function setDesired(deviceId, desired) {
+    setBusyId(deviceId)
+    setControlError((cur) => ({ ...cur, [deviceId]: '' }))
+    try {
+      const updated = await api('/api/alarm', { method: 'PUT', body: { deviceId, desired } })
+      setDevices((cur) => (cur ? cur.map((x) => (x.deviceId === deviceId ? updated : x)) : cur))
+    } catch (e) {
+      if (e.status === 401) onLogout()
+      else setControlError((cur) => ({ ...cur, [deviceId]: e.message }))
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   // First page. Merged into what we already show, so a reconnect refetch doesn't discard older pages the user loaded.
   const loadTimeline = useCallback(async () => {
@@ -122,7 +139,14 @@ export default function Dashboard({ username, onLogout }) {
 
       <section aria-label="Devices" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {devices
-          ? devices.map((d) => <DeviceCard key={d.deviceId} device={d} now={now} />)
+          ? devices.map((d) => <DeviceCard
+              key={d.deviceId}
+              device={d}
+              now={now}
+              onSetDesired={setDesired}
+              busy={busyId === d.deviceId}
+              controlError={controlError[d.deviceId] ?? ''}
+            />)
           : [0, 1].map((i) => <Skeleton key={i} className="h-[88px]" />)}
       </section>
 

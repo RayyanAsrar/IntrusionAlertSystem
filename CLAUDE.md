@@ -169,6 +169,7 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 1: mailer + `npm run test-email`
   - [x] step 2: alert pipeline (server email first, Apps Script `notify` only as fallback, rate limit 25 s / 50 per day), tests in `server/test` (`npm test`)
   - [x] step 3: server arm/disarm (`Device.desired`, heartbeat reply + `reset`, `PUT /api/alarm`, S3 online after 15 s, `npm run sim -- s3`)
+  - [x] step 4: dashboard Arm/Disarm button on the S3 card (shows the board's reported state, "waiting" until it catches up)
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
 - [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
   and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home
