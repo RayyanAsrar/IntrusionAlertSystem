@@ -103,7 +103,7 @@ npm run sim -- event cleared
 npm run sim -- photo path\to\x.jpg [trigger|boot|manual]   # path "" = built-in JPEG; default reason: manual
 ```
 In Compass, database `intrusion`: the new `events` document has a `photoId`, and the `photos` document has the
-matching `eventId`. Pairing works in either order: a photo claims a `tripped` event from the last 30 s, and a
+matching `eventId`. Pairing works in either order: a photo claims a `tripped` event from the last 10 s, and a
 `tripped` event claims a `trigger` photo from the last 10 s. Only `trigger` photos pair; `boot` and `manual` never do.
 With `APPS_SCRIPT_URL`/`APPS_SCRIPT_SECRET` set, about 5 s after each photo the server copies it to Drive and
 `photos.drive.status` becomes `sent` (or `failed` with a short error). The alarm email goes out when the photo's reason

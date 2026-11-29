@@ -96,7 +96,11 @@ deviceRouter.post('/events', deviceGuard, express.json({ limit: '2kb' }), async 
 
 // ---- Photos -------------------------------------------------------------
 // Raw JPEG body (no base64, no multipart): the CAM just POSTs the bytes it already has.
-const ATTACH_WINDOW_MS = 30_000;      // photo arrives after its event: look back this far
+// Photo arrives after its event: look back this far. Kept short on purpose. The CAM allows one photo per 30 s, so a trip
+// inside that cooldown leaves an event with no photo for good; with a 30 s window the NEXT trip's photo, arriving a few ms
+// before its own event, grabbed that older photo-less event instead (seen on real hardware). Real photos land within ~1 s
+// of their event; 10 s leaves room for a slow upload, and a later one shows up as a flagged unpaired trigger photo.
+const ATTACH_WINDOW_MS = 10_000;
 const PHOTO_FIRST_WINDOW_MS = 10_000; // event arrives after its photo: look back this far
 const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
 

@@ -54,7 +54,7 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
 - Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
   `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit, 1 MB JPEG cap). Photos go
-  to `server/uploads/`. Photos and `tripped` events pair in either order (photo claims an event from the last 30 s;
+  to `server/uploads/`. Photos and `tripped` events pair in either order (photo claims an event from the last 10 s;
   event claims a `trigger` photo from the last 10 s).
 - Phase 3 dashboard (`client/`: Vite + React + Tailwind + shadcn/ui, dark neutral theme, mobile-first): one admin user
   (scrypt hash, created with `npm run create-admin`), JWT in an httpOnly SameSite=Strict `session` cookie (not `Secure`:
@@ -102,7 +102,7 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
 Device endpoints (header `x-device-key: <key from .env>`):
 - `POST /api/events`   body `{ deviceId, sensor, type }` (type: tripped | armed | cleared)
 - `POST /api/photos`   raw JPEG body, query `?deviceId=cam1&reason=trigger|boot|manual` (default `trigger`).
-  Pairs with a `tripped` event in either order: a photo claims the newest unphotographed event from the last 30 s;
+  Pairs with a `tripped` event in either order: a photo claims the newest unphotographed event from the last 10 s (30 s mis-paired after the CAM's cooldown);
   a `tripped` event claims the newest unpaired `trigger` photo from the last 10 s. Only `trigger` photos pair.
 - `POST /api/heartbeat` body `{ deviceId, rssi, state }` every 30 s (for online/offline status)
 
