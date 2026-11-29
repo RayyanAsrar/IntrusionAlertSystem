@@ -167,6 +167,7 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] real-board + phone check (laptop on the 2.4 GHz network, usual network-switch checklist; no new firmware)
 - [ ] Phase 4: arm/disarm from dashboard (S3 pulls desired state in its heartbeat reply), server-sent email alerts (Nodemailer)
   - [x] step 1: mailer + `npm run test-email`
+  - [x] step 2: alert pipeline (server email first, Apps Script `notify` only as fallback, rate limit 25 s / 50 per day), tests in `server/test` (`npm test`)
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
 - [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
   and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home

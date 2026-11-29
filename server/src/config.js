@@ -35,7 +35,7 @@ if (JWT_SECRET.length < 32) {
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL?.trim() || '';
 const APPS_SCRIPT_SECRET = process.env.APPS_SCRIPT_SECRET?.trim() || '';
 // Wait before forwarding so a late S3 event can still link to the photo (and lend its sensor name).
-const DRIVE_FORWARD_DELAY_MS = 5000;
+const DRIVE_FORWARD_DELAY_MS = Number(process.env.DRIVE_FORWARD_DELAY_MS || 5000);
 
 // Optional: server-sent alert email (Gmail + app password). Blank = off; Apps Script keeps sending the email.
 const SMTP_USER = process.env.SMTP_USER?.trim() || '';

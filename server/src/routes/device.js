@@ -6,7 +6,7 @@ import { config } from '../config.js';
 import { Device, Event, Photo } from '../models/index.js';
 import { SENSORS, EVENT_TYPES } from '../models/Event.js';
 import { PHOTO_REASONS } from '../models/Photo.js';
-import { scheduleDriveForward } from '../services/driveForward.js';
+import { scheduleAlert } from '../services/alerts.js';
 import { deviceAuth } from '../middleware/deviceAuth.js';
 import { deviceLimiter } from '../middleware/rateLimit.js';
 import { emit } from '../realtime.js';
@@ -149,7 +149,7 @@ deviceRouter.post(
       // eventId is set if the photo claimed an event that arrived first; the client then attaches it to that event's row.
       safeEmit('photo:new', photoItem(photo, event?._id));
       // After the response: the camera never waits on Drive, and nothing in here can fail the request.
-      scheduleDriveForward(photo._id);
+      scheduleAlert(photo._id);
     } catch (e) {
       if (filePath) await fs.unlink(filePath).catch(() => {}); // no orphan files if the DB write failed
       if (e.type === 'entity.too.large') e.status = 413;
