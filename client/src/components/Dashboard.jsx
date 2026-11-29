@@ -130,6 +130,7 @@ export default function Dashboard({ username, onLogout }) {
         <h2 className="mb-3 text-sm font-medium text-muted-foreground">Timeline</h2>
         <Timeline
           items={items ?? []}
+          now={now}
           loading={items === null}
           hasMore={!!nextBefore}
           loadingMore={loadingMore}

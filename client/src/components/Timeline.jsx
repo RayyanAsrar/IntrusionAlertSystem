@@ -13,7 +13,8 @@ const DEVICE_NAMES = { s3: 'Laser tripwire board', cam1: 'Camera' }
 function when(iso) {
   const d = new Date(iso)
   const sameDay = d.toDateString() === new Date().toDateString()
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  // 12-hour clock ("1:52:48 PM"), in the viewing device's own time zone (the server stores UTC).
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })
   return sameDay ? time : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`
 }
 
@@ -45,7 +46,11 @@ function Thumb({ photoId, onOpen }) {
   )
 }
 
-function Row({ item, onOpenPhoto }) {
+// A photo normally follows its event within a few seconds. After that, "yet" would be misleading: the camera allows one
+// photo per 30 s, so a trip right after another gets none.
+const PHOTO_WAIT_MS = 60_000
+
+function Row({ item, now, onOpenPhoto }) {
   const isEvent = item.kind === 'event'
   const tripped = isEvent && item.type === 'tripped'
   const lostEvent = !isEvent && item.reason === 'trigger' // a trigger photo whose tripped event never arrived
@@ -85,14 +90,18 @@ function Row({ item, onOpenPhoto }) {
         </p>
         {lostEvent && <p className="text-xs text-alarm">No tripped event was received for this photo.</p>}
         {isEvent && tripped && !item.photoId && (
-          <p className="text-xs text-muted-foreground">No photo yet</p>
+          <p className="text-xs text-muted-foreground">
+            {now - new Date(item.createdAt).getTime() < PHOTO_WAIT_MS
+              ? 'No photo yet'
+              : 'No photo for this event (the camera takes one per 30 s)'}
+          </p>
         )}
       </div>
     </li>
   )
 }
 
-export default function Timeline({ items, loading, hasMore, loadingMore, onLoadMore }) {
+export default function Timeline({ items, now, loading, hasMore, loadingMore, onLoadMore }) {
   const [open, setOpen] = useState(null) // { photoId, title, at }
 
   if (loading) {
@@ -109,7 +118,7 @@ export default function Timeline({ items, loading, hasMore, loadingMore, onLoadM
   return (
     <>
       <ul className="space-y-2">
-        {items.map((item) => <Row key={itemKey(item)} item={item} onOpenPhoto={setOpen} />)}
+        {items.map((item) => <Row key={itemKey(item)} item={item} now={now} onOpenPhoto={setOpen} />)}
       </ul>
       {hasMore && (
         <div className="mt-4 flex justify-center">
