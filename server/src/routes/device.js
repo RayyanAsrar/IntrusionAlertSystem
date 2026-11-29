@@ -46,7 +46,7 @@ const safeEmit = (name, payload) => {
 
 deviceRouter.post('/heartbeat', deviceGuard, express.json({ limit: '2kb' }), async (req, res, next) => {
   try {
-    const { deviceId, rssi, state } = isObj(req.body) ? req.body : {};
+    const { deviceId, rssi, state, reset } = isObj(req.body) ? req.body : {};
     checkDeviceId(deviceId);
     if (typeof rssi !== 'number' || !Number.isFinite(rssi) || rssi < -120 || rssi > 0) {
       throw bad('rssi must be a number between -120 and 0');
@@ -54,8 +54,11 @@ deviceRouter.post('/heartbeat', deviceGuard, express.json({ limit: '2kb' }), asy
     if (typeof state !== 'string' || state.length === 0 || state.length > 32) {
       throw bad('state must be a non-empty string of at most 32 characters');
     }
-    const device = await touchDevice(deviceId, { rssi, state });
-    res.json({ ok: true, lastSeen: device.lastSeen });
+    if (reset !== undefined && typeof reset !== 'boolean') throw bad('reset must be a boolean');
+    // reset:true = the board just booted (or re-armed itself): a reboot always means armed, so forget any 'disarmed'.
+    const device = await touchDevice(deviceId, { rssi, state, ...(reset ? { desired: 'armed' } : {}) });
+    // The reply is how the S3 hears arm/disarm: it polls, so the server never needs the board's IP.
+    res.json({ ok: true, lastSeen: device.lastSeen, desired: device.desired });
   } catch (e) {
     next(e);
   }

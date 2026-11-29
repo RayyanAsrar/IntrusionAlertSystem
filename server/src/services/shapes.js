@@ -1,5 +1,8 @@
 import { isOnline } from './presence.js';
 
+// Devices the dashboard may arm/disarm.
+export const CONTROLLABLE = ['s3'];
+
 // One shape per kind, used by both the REST timeline/devices and the Socket.IO payloads, so the client merges
 // live updates into the same structure it fetched. They carry photo ids, never filenames.
 export const eventItem = (e) => ({
@@ -14,8 +17,11 @@ export const photoItem = (p, eventId = p.eventId) => ({
 
 export const deviceItem = (deviceId, d) => ({
   deviceId,
-  online: isOnline(d?.lastSeen),
+  online: isOnline(deviceId, d?.lastSeen),
   lastSeen: d?.lastSeen ?? null,
   rssi: d?.rssi ?? null,
   state: d?.state ?? null,
+  // What the dashboard asked for. `state` (above) is what the board last reported; they differ until it catches up.
+  desired: d?.desired ?? 'armed',
+  controllable: CONTROLLABLE.includes(deviceId),
 });

@@ -4,7 +4,9 @@ import mongoose from 'mongoose';
 import { config } from '../config.js';
 import { Device, Event, Photo } from '../models/index.js';
 import { requireUser } from '../middleware/requireUser.js';
-import { eventItem, photoItem, deviceItem } from '../services/shapes.js';
+import { eventItem, photoItem, deviceItem, CONTROLLABLE } from '../services/shapes.js';
+import { isOnline } from '../services/presence.js';
+import { publishDeviceStatus } from '../services/deviceStatus.js';
 
 // Read-only routes for the dashboard. Mounted at /api next to the device router, so the guard is per route:
 // a router-level requireUser would also block the boards' POSTs.
@@ -71,6 +73,29 @@ dashboardRouter.get('/photos/:id/file', requireUser, async (req, res, next) => {
     res.sendFile(photo.filename, { root: path.resolve(config.UPLOAD_DIR) }, (err) => {
       if (err) next(err.code === 'ENOENT' ? bad('Photo file missing', 404) : err);
     });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Arm or disarm the tripwire. The server only records the wish; the S3 picks it up on its next poll (~3 s) and its
+// own heartbeat state then confirms it, so the dashboard shows what the board really did, not what was clicked.
+// Requiring a JSON content type is a second CSRF barrier: a cross-site form can't send it without a preflight.
+dashboardRouter.put('/alarm', requireUser, (req, res, next) => {
+  if (!req.is('application/json')) return next(bad('Content-Type must be application/json', 415));
+  next();
+}, express.json({ limit: '1kb' }), async (req, res, next) => {
+  try {
+    const { desired, deviceId = 's3' } = req.body && typeof req.body === 'object' ? req.body : {};
+    if (desired !== 'armed' && desired !== 'disarmed') throw bad('desired must be "armed" or "disarmed"');
+    if (!CONTROLLABLE.includes(deviceId)) throw bad('That device cannot be armed or disarmed');
+    const current = await Device.findOne({ deviceId }).lean();
+    // Disarm is refused while the board is offline: otherwise a forgotten click would take effect whenever it
+    // reconnects. Arm is always allowed (it is the safe direction).
+    if (desired === 'disarmed' && !isOnline(deviceId, current?.lastSeen)) throw bad('The board is offline; it cannot be disarmed', 409);
+    const device = await Device.findOneAndUpdate({ deviceId }, { $set: { desired } }, { upsert: true, returnDocument: 'after' });
+    try { publishDeviceStatus(deviceId, device); } catch (e) { console.error('device:status emit failed:', e.message); }
+    res.json(deviceItem(deviceId, device));
   } catch (e) {
     next(e);
   }

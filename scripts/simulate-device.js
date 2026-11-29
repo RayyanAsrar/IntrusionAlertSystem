@@ -2,6 +2,7 @@
 // Usage (from server/):  npm run sim -- <command> [args]
 //   trip               heartbeat -> tripped event -> 2 s pause -> photo (event arrives first)
 //   trip-photo-first   heartbeat -> photo -> 1 s pause -> tripped event (photo arrives first: the likely real order)
+//   s3                 behave like the real S3: poll every 3 s, follow Disarm/Arm from the dashboard, Ctrl-C to stop
 //   heartbeat [id]     send a heartbeat (default device s3)
 //   event <type> [id]  send an event, type = tripped | armed | cleared
 //   photo [path] [reason]  upload a JPEG (path "" = built-in tiny one) as cam1; reason = trigger | boot | manual
@@ -32,6 +33,37 @@ async function call(label, path, init) {
 
 const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const heartbeat = (deviceId = 's3') => call('heartbeat', '/api/heartbeat', json({ deviceId, rssi: -58, state: 'armed' }));
+
+// Same rules as the S3 firmware: report state every 3 s with reset:true until the server answers, follow the reply's
+// `desired`, and re-arm by itself after 30 s without any reply while disarmed (the safe default).
+async function runS3() {
+  let state = 'armed';
+  let needReset = true;
+  let lastReply = Date.now();
+  const post = (path, body) => fetch(BASE + path, { ...json(body), headers: { 'Content-Type': 'application/json', 'x-device-key': KEY } });
+  console.log('Simulated S3 running (Ctrl-C to stop). Armed.');
+  for (;;) {
+    try {
+      const res = await post('/api/heartbeat', { deviceId: 's3', rssi: -58, state, ...(needReset ? { reset: true } : {}) });
+      const data = res.ok ? await res.json() : null;
+      if (data?.desired === 'armed' || data?.desired === 'disarmed') {
+        lastReply = Date.now();
+        needReset = false;
+        if (data.desired !== (state === 'disarmed' ? 'disarmed' : 'armed')) {
+          state = data.desired;
+          console.log('Dashboard:', state === 'disarmed' ? 'DISARM' : 'ARM');
+          await post('/api/events', { deviceId: 's3', sensor: 'laser', type: state }).catch(() => {});
+        }
+      }
+    } catch { /* server down: keep going */ }
+    if (state === 'disarmed' && Date.now() - lastReply > 30_000) {
+      state = 'armed';
+      needReset = true;
+      console.log('No server reply for 30 s while disarmed -> re-arming');
+    }
+    await sleep(3000);
+  }
+}
 const event = (type, deviceId = 's3') => call('event', '/api/events', json({ deviceId, sensor: 'laser', type }));
 const photo = (file, reason = 'manual') =>
   call('photo', `/api/photos?deviceId=cam1&reason=${encodeURIComponent(reason)}`, {
@@ -57,11 +89,12 @@ try {
       await sleep(1000);
       await event('tripped');
       break;
+    case 's3': await runS3(); break;
     case 'heartbeat': await heartbeat(a); break;
     case 'event': await event(a, b); break;
     case 'photo': await photo(a, b || undefined); break;
     default:
-      console.log('Commands: trip | trip-photo-first | heartbeat [id] | event <type> [id] | photo [path] [reason]');
+      console.log('Commands: s3 | trip | trip-photo-first | heartbeat [id] | event <type> [id] | photo [path] [reason]');
       process.exitCode = cmd ? 1 : 0;
   }
 } catch (e) {

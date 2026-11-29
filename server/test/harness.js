@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { SMTPServer } from 'smtp-server';
+import { hashPassword } from '../src/auth/password.js';
 import { simpleParser } from 'mailparser';
 
 const SERVER_DIR = path.resolve(import.meta.dirname, '..');
@@ -79,6 +80,14 @@ export async function startApp({ env = {}, dbName, uploadDir } = {}) {
     heartbeat: (deviceId = 's3', extra = {}) => dev('/api/heartbeat', json({ deviceId, rssi: -50, state: 'armed', ...extra })),
     event: (type = 'tripped') => dev('/api/events', json({ deviceId: 's3', sensor: 'laser', type })),
     photo: (reason = 'trigger') => dev(`/api/photos?deviceId=cam1&reason=${reason}`, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: JPEG }),
+    // Creates the admin in the THROWAWAY database and returns a session cookie header for dashboard calls.
+    async login(username = 'tester', password = 'test-password-1') {
+      const c = await mongoose.createConnection(mongoUri).asPromise();
+      await c.collection('users').insertOne({ username, passwordHash: await hashPassword(password) });
+      await c.close();
+      const res = await fetch(base + '/api/auth/login', json({ username, password }));
+      return res.headers.getSetCookie()[0].split(';')[0];
+    },
     db: async () => { const c = await mongoose.createConnection(mongoUri).asPromise(); return c; },
     async stop() {
       child.kill();

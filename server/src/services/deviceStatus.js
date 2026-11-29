@@ -23,7 +23,7 @@ export function startPresenceWatcher(intervalMs = 5000) {
       const byId = new Map(docs.map((d) => [d.deviceId, d]));
       for (const id of config.DEVICE_IDS) {
         const doc = byId.get(id);
-        const online = isOnline(doc?.lastSeen);
+        const online = isOnline(id, doc?.lastSeen);
         // First look at a device just records its state; only a change is news.
         if (lastOnline.has(id) && lastOnline.get(id) !== online) publishDeviceStatus(id, doc);
         else lastOnline.set(id, online);

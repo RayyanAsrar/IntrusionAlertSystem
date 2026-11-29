@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 export const SENSORS = ['laser', 'reed', 'pir', 'flame'];
-export const EVENT_TYPES = ['tripped', 'armed', 'cleared'];
+export const EVENT_TYPES = ['tripped', 'armed', 'disarmed', 'cleared'];
 
 const eventSchema = new mongoose.Schema(
   {
