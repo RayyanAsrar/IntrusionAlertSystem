@@ -8,11 +8,13 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body } = {}) {
+  // A Blob (an image) is sent as it is, under its own type; anything else goes as JSON.
+  const raw = body instanceof Blob
   const res = await fetch(path, {
     method,
     credentials: 'same-origin',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body ? { 'Content-Type': raw ? body.type : 'application/json' } : undefined,
+    body: raw ? body : body ? JSON.stringify(body) : undefined,
   })
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`)

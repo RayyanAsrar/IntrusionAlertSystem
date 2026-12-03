@@ -6,6 +6,12 @@ export const percent = (score) => `${Math.floor(score * 100 + 1e-6)}%`
 
 export const visibleObjects = (objects = [], minScore = SHOW_SCORE) => objects.filter((o) => o.score >= minScore)
 
+// Scales a size down (never up) so its longer side is at most `max`.
+export function fitWithin(width, height, max) {
+  const scale = Math.min(1, max / Math.max(width, height))
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
+
 // One entry per label with its count and best score; people first, since that's what matters here.
 export function summarize(objects, minScore = SHOW_SCORE) {
   const byLabel = new Map()

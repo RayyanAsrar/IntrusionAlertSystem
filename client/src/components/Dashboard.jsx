@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LogOut } from 'lucide-react'
 import { api } from '@/lib/api'
 import { addEvent, addPhoto, mergePage } from '@/lib/merge'
 import { applyRecognition, seedRecognitions } from '@/lib/recognition'
 import { useLive } from '@/lib/useLive'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import AppHeader from '@/components/AppHeader'
 import { Skeleton } from '@/components/ui/skeleton'
 import DeviceCard from '@/components/DeviceCard'
 import Timeline from '@/components/Timeline'
@@ -22,7 +21,7 @@ function useNow(ms = 1000) {
   return now
 }
 
-export default function Dashboard({ username, onLogout }) {
+export default function Dashboard({ header, onLogout }) {
   const [devices, setDevices] = useState(null)
   const [skew, setSkew] = useState(0) // serverTime - our clock, so relative times are right even if the phone's clock is off
   const [items, setItems] = useState(null) // null = first load not done
@@ -129,24 +128,16 @@ export default function Dashboard({ username, onLogout }) {
 
   return (
     <div className="mx-auto min-h-svh w-full max-w-3xl px-4 pb-10">
-      <header className="flex items-center justify-between py-4">
-        <h1 className="text-base font-medium">Intrusion Alert</h1>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1.5 text-xs" role="status">
-            <span aria-hidden className={cn('size-1.5 rounded-full', live ? 'bg-online' : 'bg-muted-foreground/40')} />
-            {live ? 'Live' : 'Reconnecting…'}
-          </span>
-          <span className="hidden sm:inline">{username}</span>
-          <Button variant="ghost" size="sm" onClick={onLogout} aria-label="Sign out">
-            <LogOut className="size-4" />
-            <span className="sr-only sm:not-sr-only">Sign out</span>
-          </Button>
-        </div>
-      </header>
+      <AppHeader {...header}>
+        <span className="flex items-center gap-1.5 text-xs" role="status">
+          <span aria-hidden className={cn('size-1.5 rounded-full', live ? 'bg-online' : 'bg-muted-foreground/40')} />
+          {live ? 'Live' : 'Reconnecting…'}
+        </span>
+      </AppHeader>
 
-      {error && <p role="alert" className="mb-4 text-sm text-alarm">{error}</p>}
+      {error && <p role="alert" className="my-4 text-sm text-alarm">{error}</p>}
 
-      <section aria-label="Devices" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <section aria-label="Devices" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {devices
           ? devices.map((d) => <DeviceCard
               key={d.deviceId}

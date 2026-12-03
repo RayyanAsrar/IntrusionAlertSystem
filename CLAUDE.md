@@ -63,7 +63,8 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   (measured up to 6 s). Input is shrunk to 480 px short side (~1.7 s per photo with DETR-ResNet-50, the default;
   YOLOS-tiny is selectable). One photo at a time. Photos never leave the laptop. If recognition is done when the alert
   email is sent, the subject and body name what was seen (score >= 0.5); the email never waits for it. The dashboard shows
-  label badges / "Analyzing…" per row, boxes on the photo dialog and an Analyze button (checked in headless Edge).
+  label badges / "Analyzing…" per row, boxes on the photo dialog and an Analyze button. A Test recognition page (`#/test`, hash routing, header links) analyses any picture without saving it
+  (the browser redraws it as a JPEG, max 1600 px, first). Checked in headless Edge.
   **Not yet tried with the real boards.**
 - The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
@@ -209,6 +210,7 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 1: server recognizer, background recognition, data model, tests
   - [x] step 2: dashboard API (test image, re-analyse, model choice), labels in the alert email, backfill script
   - [x] step 3: timeline badges, boxes in the photo dialog, Analyze button
-  - [ ] steps 4-5: Test recognition page, Recognition model page
+  - [x] step 4: Test recognition page
+  - [ ] step 5: Recognition model page
   - [ ] step 6: README, real-board check
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED

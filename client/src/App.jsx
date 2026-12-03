@@ -2,9 +2,24 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '@/lib/api'
 import Login from '@/components/Login'
 import Dashboard from '@/components/Dashboard'
+import AppHeader from '@/components/AppHeader'
+import RecognitionTest from '@/components/RecognitionTest'
 
-// No router: one screen or the other, decided by whether the server accepts our session cookie.
+const readRoute = () => (window.location.hash === '#/test' ? '#/test' : '#/')
+
+function useHashRoute() {
+  const [route, setRoute] = useState(readRoute)
+  useEffect(() => {
+    const update = () => setRoute(readRoute())
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return route
+}
+
+// Login or the app, decided by whether the server accepts our session cookie; inside, the page follows the URL hash.
 export default function App() {
+  const route = useHashRoute()
   const [session, setSession] = useState({ status: 'loading', username: null })
 
   useEffect(() => {
@@ -26,5 +41,14 @@ export default function App() {
     return <Login onLogin={(username) => setSession({ status: 'in', username })} />
   }
   // An expired or revoked session mid-use bounces back to the login screen.
-  return <Dashboard username={session.username} onLogout={logout} />
+  const header = { route, username: session.username, onLogout: logout }
+  if (route === '#/test') {
+    return (
+      <div className="mx-auto min-h-svh w-full max-w-3xl px-4 pb-10">
+        <AppHeader {...header} />
+        <RecognitionTest onUnauthorized={logout} />
+      </div>
+    )
+  }
+  return <Dashboard header={header} onLogout={logout} />
 }

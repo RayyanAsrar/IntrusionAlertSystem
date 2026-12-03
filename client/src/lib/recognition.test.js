@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { applyRecognition, percent, seedRecognitions, summarize, visibleObjects } from './recognition.js'
+import { applyRecognition, fitWithin, percent, seedRecognitions, summarize, visibleObjects } from './recognition.js'
 
 const o = (label, score) => ({ label, score, box: { x: 0, y: 0, w: 1, h: 1 } })
 const done = { status: 'done', objects: [o('cat', 0.9)] }
@@ -34,4 +34,10 @@ test('a stale snapshot never takes a finished result back to pending, but a fina
 
 test('a live update always wins, including a re-analysis going back to pending', () => {
   assert.equal(applyRecognition({ P1: done }, { photoId: 'P1', recognition: pending }).P1, pending)
+})
+
+test('big pictures are scaled down keeping their shape; small ones are left alone', () => {
+  assert.deepEqual(fitWithin(4000, 3000, 1600), { width: 1600, height: 1200 })
+  assert.deepEqual(fitWithin(800, 600, 1600), { width: 800, height: 600 })
+  assert.deepEqual(fitWithin(5000, 1, 1600), { width: 1600, height: 1 })
 })
