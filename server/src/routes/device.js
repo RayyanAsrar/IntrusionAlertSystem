@@ -72,6 +72,7 @@ deviceRouter.post('/events', deviceGuard, express.json({ limit: '2kb' }), async 
     if (!SENSORS.includes(sensor)) throw bad(`sensor must be one of: ${SENSORS.join(', ')}`);
     if (!EVENT_TYPES.includes(type)) throw bad(`type must be one of: ${EVENT_TYPES.join(', ')}`);
     let event = await Event.create({ deviceId, sensor, type });
+    let claimed = null; // the earlier photo this event pairs with, if any
 
     // The CAM can finish its upload before this POST arrives (no TLS/base64 any more), so pair in this
     // direction too: claim the newest unpaired 'trigger' photo from the last few seconds.
@@ -82,6 +83,7 @@ deviceRouter.post('/events', deviceGuard, express.json({ limit: '2kb' }), async 
         { sort: { createdAt: -1 }, returnDocument: 'after' }
       );
       if (photo) {
+        claimed = photo;
         event = (await Event.findOneAndUpdate(
           { _id: event._id, photoId: null },
           { $set: { photoId: photo._id } },
@@ -92,7 +94,7 @@ deviceRouter.post('/events', deviceGuard, express.json({ limit: '2kb' }), async 
     await touchDevice(deviceId);
     res.status(201).json(event);
     // event.photoId is set if this event just claimed a photo that arrived first; the client then drops that photo's own row.
-    safeEmit('event:new', eventItem(event));
+    safeEmit('event:new', eventItem(event, claimed));
   } catch (e) {
     next(e);
   }

@@ -5,14 +5,15 @@ export const CONTROLLABLE = ['s3'];
 
 // One shape per kind, used by both the REST timeline/devices and the Socket.IO payloads, so the client merges
 // live updates into the same structure it fetched. They carry photo ids, never filenames.
-export const eventItem = (e) => ({
+// `photo` is the event's linked photo, when the caller has it: the event row shows that photo's recognition result.
+export const eventItem = (e, photo = null) => ({
   kind: 'event', _id: e._id, deviceId: e.deviceId, sensor: e.sensor, type: e.type,
-  photoId: e.photoId ?? null, createdAt: e.createdAt,
+  photoId: e.photoId ?? null, createdAt: e.createdAt, recognition: photo ? recognitionData(photo) : null,
 });
 
 export const photoItem = (p, eventId = p.eventId) => ({
   kind: 'photo', _id: p._id, deviceId: p.deviceId, reason: p.reason,
-  eventId: eventId ?? null, createdAt: p.createdAt,
+  eventId: eventId ?? null, createdAt: p.createdAt, recognition: recognitionData(p),
 });
 
 export const deviceItem = (deviceId, d) => ({

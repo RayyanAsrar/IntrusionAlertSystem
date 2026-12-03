@@ -24,6 +24,7 @@ export const MODELS = [
 ];
 export const DEFAULT_MODEL_ID = MODELS[0].id;
 export const findModel = (id) => MODELS.find((m) => m.id === id) ?? null;
+export const modelError = (id) => errors.get(id) ?? null;
 
 const INPUT_SIZE = { shortest_edge: 480, longest_edge: 800 };
 const LOAD_TIMEOUT_MS = 5 * 60_000; // the first load includes the download
@@ -124,15 +125,26 @@ export function normalize(detections) {
 export const summaryLabels = (objects, minScore = SHOW_SCORE) =>
   [...new Set(objects.filter((o) => o.score >= minScore).map((o) => o.label))];
 
+// Best score per label worth reporting, people first: [{ label: 'person', score: 0.91 }, ...]
+export function detectedSummary(objects, minScore = SHOW_SCORE) {
+  const best = new Map();
+  for (const { label, score } of objects) {
+    if (score >= minScore && score > (best.get(label) ?? 0)) best.set(label, score);
+  }
+  return [...best]
+    .map(([label, score]) => ({ label, score }))
+    .sort((a, b) => (b.label === 'person') - (a.label === 'person') || b.score - a.score);
+}
+
 let nextId = 0;
 
-async function run(modelId, file) {
+async function run(modelId, source) {
   const state = await ensureWorker(modelId);
   const id = ++nextId;
   const started = performance.now();
   const reply = new Promise((resolve, reject) => {
     state.pending.set(id, { resolve, reject });
-    state.worker.postMessage({ id, file });
+    state.worker.postMessage({ id, source });
   });
   let msg;
   try {
@@ -146,8 +158,11 @@ async function run(modelId, file) {
   return { objects, labels: summaryLabels(objects), width: msg.width, height: msg.height, model: modelId, ms: Math.round(performance.now() - started) };
 }
 
-// Analyses an image file with the given model.
-export const detect = (modelId, file) => serialized(() => run(modelId, file));
+// Analyses an image (file path, or the bytes of a JPEG/PNG) with the given model.
+export const detect = (modelId, source) => serialized(() => run(modelId, source));
+
+// Ends the worker thread (scripts need this to exit; the server just keeps it).
+export const shutdown = () => serialized(() => { if (current) stopWorker(current, 'shutting down'); });
 
 // Loads the model ahead of the first photo.
 export const warmUp = (modelId) => serialized(() => ensureWorker(modelId));

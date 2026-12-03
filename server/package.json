@@ -10,6 +10,7 @@
     "watch": "node --env-file=.env scripts/watch-live.js",
     "sim": "node --env-file=.env ../scripts/simulate-device.js",
     "test-email": "node --env-file=.env scripts/test-email.js",
+    "recognize-backfill": "node --env-file=.env scripts/recognize-backfill.js",
     "test": "node --test --test-force-exit test/"
   },
   "dependencies": {

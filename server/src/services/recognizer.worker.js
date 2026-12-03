@@ -1,6 +1,7 @@
 // Runs in a worker thread. ONNX inference blocks the JavaScript thread it runs on for the whole 1-2 s; on the main
 // thread that would stall heartbeats and camera uploads (measured: up to 6 s). Here it only blocks this worker.
-// Protocol: posts {type:'ready'} once the model is loaded; then answers each {id, file} with {id, ...result}.
+// Protocol: posts {type:'ready'} once the model is loaded; then answers each {id, source} (a file path, or
+// the image bytes) with {id, ...result}.
 import { parentPort, workerData } from 'node:worker_threads';
 import { pipeline, env, RawImage } from '@huggingface/transformers';
 
@@ -18,9 +19,9 @@ try {
 // The library's default enlarges our 800x600 photos; shrinking instead made inference 3-5x faster.
 (detector.processor.image_processor ?? detector.processor).size = inputSize;
 
-parentPort.on('message', async ({ id, file }) => {
+parentPort.on('message', async ({ id, source }) => {
   try {
-    const image = await RawImage.read(file);
+    const image = await RawImage.read(typeof source === 'string' ? source : new Blob([source]));
     const detections = await detector(image, { threshold: minScore, percentage: true });
     parentPort.postMessage({ id, width: image.width, height: image.height, detections });
   } catch (e) {

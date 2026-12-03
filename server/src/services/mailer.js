@@ -32,7 +32,7 @@ const SENSOR_NAMES = { laser: 'Laser tripwire', reed: 'Door', pir: 'Motion', fla
 
 // Plain text only plus the JPEG attached: nothing in the body comes from a device except the sensor name,
 // which the server validated against a fixed list.
-export async function sendAlertEmail({ sensor, at, photoFile } = {}) {
+export async function sendAlertEmail({ sensor, at, photoFile, detected = [] } = {}) {
   if (!emailConfigured()) throw new Error('email not configured');
   const name = SENSOR_NAMES[sensor] ?? 'Intrusion sensor';
   const links = dashboardLinks();
@@ -40,13 +40,17 @@ export async function sendAlertEmail({ sensor, at, photoFile } = {}) {
     `${name} triggered at ${at.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium' })}.`,
     '',
     photoFile ? 'The photo is attached.' : 'No photo is attached.',
+    // Labels come from the model's fixed list of 80 object types.
+    ...(detected.length
+      ? [`Recognised in it: ${detected.map((d) => `${d.label} ${Math.round(d.score * 100)}%`).join(', ')} (automatic, can be wrong).`]
+      : []),
     '',
     links.length ? `Dashboard (same WiFi only): ${links.join('  or  ')}` : 'Dashboard: open it on the laptop.',
   ];
   await getTransport().sendMail({
     from: config.SMTP_USER,
     to: config.ALERT_TO,
-    subject: `ALERT: ${name} triggered`,
+    subject: `ALERT: ${name} triggered${detected.length ? ` (${detected.slice(0, 3).map((d) => d.label).join(', ')} detected)` : ''}`,
     text: lines.join('\n'),
     attachments: photoFile ? [{ filename: 'intruder.jpg', content: await fs.readFile(photoFile), contentType: 'image/jpeg' }] : [],
   });

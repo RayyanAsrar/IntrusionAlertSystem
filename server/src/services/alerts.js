@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { Event, Photo } from '../models/index.js';
 import { emailConfigured, sendAlertEmail, describeMailError } from './mailer.js';
 import { forwardToDrive, describe } from './driveForward.js';
+import { detectedSummary } from './recognizer.js';
 
 // ---- Rate limit ----------------------------------------------------------------------------------------------
 // Counted from the photos collection (email.at = when a slot was claimed), so a server restart can't reset it.
@@ -48,8 +49,11 @@ async function handle(photoId) {
     console.warn(`alert email limited: photo ${photo._id}`); // limited on BOTH channels, so the fallback can't flood
   } else {
     try {
+      // Whatever recognition has finished by now goes in the email. The alert never waits for it.
+      const latest = await Photo.findById(photo._id).select('recognition').lean();
       await sendAlertEmail({
         sensor, at: photo.createdAt,
+        detected: latest?.recognition?.status === 'done' ? detectedSummary(latest.recognition.objects) : [],
         photoFile: path.resolve(config.UPLOAD_DIR, photo.filename),
       });
       await setEmail(photo._id, 'sent');
