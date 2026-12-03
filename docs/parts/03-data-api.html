@@ -1,0 +1,160 @@
+<section class="chapter" id="s4">
+<h2>4. Data model and API reference</h2>
+<h3 id="s4-model">4.1 The four record types</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A <dfn>data model</dfn> describes what is written down. There are four kinds of card in the filing cabinet: <strong>Event</strong> ("something happened"), <strong>Photo</strong> ("a picture was received"), <strong>Device</strong> ("this is how a board was last seen") and <strong>User</strong> (the one person who may log in). An event and its photo each carry the other's number, like two tickets stapled together.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Data model relationships">
+<g fill="none" stroke="#000" stroke-width="1.5">
+<rect x="10" y="10" width="220" height="150" rx="6"/><path d="M10 38H230"/>
+<rect x="400" y="10" width="220" height="190" rx="6"/><path d="M400 38H620"/>
+<rect x="10" y="180" width="220" height="82" rx="6"/><path d="M10 206H230"/>
+<rect x="400" y="215" width="220" height="50" rx="6"/>
+<path d="M230 115H400M230 135H400"/>
+</g>
+<g font-size="12">
+<text x="20" y="30" font-weight="700">Event</text><text x="20" y="58">deviceId, sensor, type</text><text x="20" y="78">createdAt</text><text x="20" y="118">photoId (may be empty)</text>
+<text x="410" y="30" font-weight="700">Photo</text><text x="410" y="58">deviceId, filename, size</text><text x="410" y="78">reason, createdAt</text><text x="410" y="138">eventId (may be empty)</text><text x="410" y="166">email: status, error, at</text><text x="410" y="186">drive: status, error, at</text>
+<text x="315" y="108" text-anchor="middle">points to a Photo</text><text x="315" y="153" text-anchor="middle">points to an Event</text>
+<text x="20" y="198" font-weight="700">Device (stands alone)</text><text x="20" y="226">deviceId, lastSeen, rssi</text><text x="20" y="248">state, desired</text>
+<text x="410" y="235" font-weight="700">User (stands alone)</text><text x="410" y="255">username, passwordHash</text>
+</g>
+</svg>
+<figcaption>Figure 4. The records. An event and a photo are linked one to one, in both directions.</figcaption>
+</figure>
+
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Defined in <code>server/src/models/</code>. MongoDB gives every document a unique <code>_id</code>; Mongoose adds a version number <code>__v</code>. Event and Photo store <code>createdAt</code> only (never updated).</p>
+<table class="small">
+<thead><tr><th>Record.field</th><th>Type and rules</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Event.deviceId</td><td>text, required</td><td>Which board reported (<code>s3</code>).</td></tr>
+<tr><td>Event.sensor</td><td><code>laser</code>, <code>reed</code>, <code>pir</code>, <code>flame</code></td><td>Only <code>laser</code> is produced today.</td></tr>
+<tr><td>Event.type</td><td><code>tripped</code>, <code>armed</code>, <code>disarmed</code>, <code>cleared</code></td><td>No firmware sends <code>cleared</code>.</td></tr>
+<tr><td>Event.photoId</td><td>reference to Photo, default empty</td><td>The paired photo.</td></tr>
+<tr><td>Photo.eventId</td><td>reference to Event, default empty</td><td>The paired event.</td></tr>
+<tr><td>Photo.deviceId</td><td>text, required</td><td><code>cam1</code>.</td></tr>
+<tr><td>Photo.filename</td><td>text, required, unique</td><td>File in <code>server/uploads/</code>.</td></tr>
+<tr><td>Photo.size</td><td>number, required</td><td>Bytes.</td></tr>
+<tr><td>Photo.reason</td><td><code>trigger</code> (default), <code>boot</code>, <code>manual</code></td><td>Why it was taken.</td></tr>
+<tr><td>Photo.email.status</td><td><code>pending</code>, <code>sent</code>, <code>failed</code>, <code>skipped</code>, <code>limited</code>, <code>none</code>; empty until processed</td><td>Result of the server's own email.</td></tr>
+<tr><td>Photo.email.error / .at</td><td>short text / time</td><td><code>at</code> is when a rate-limit slot was taken.</td></tr>
+<tr><td>Photo.drive.status</td><td><code>pending</code> (default), <code>sent</code>, <code>failed</code>, <code>skipped</code></td><td>Result of the Google forward.</td></tr>
+<tr><td>Photo.drive.error / .at</td><td>short text / time</td><td></td></tr>
+<tr><td>Device.deviceId</td><td>text, required, unique</td><td><code>s3</code> or <code>cam1</code>.</td></tr>
+<tr><td>Device.lastSeen</td><td>time</td><td>Last heartbeat, event or photo.</td></tr>
+<tr><td>Device.rssi</td><td>number</td><td><dfn>RSSI</dfn>: WiFi signal strength in dBm; closer to 0 is stronger.</td></tr>
+<tr><td>Device.state</td><td>text</td><td>What the board last <em>reported</em>.</td></tr>
+<tr><td>Device.desired</td><td><code>armed</code> (default), <code>disarmed</code></td><td>What the dashboard <em>asked for</em>.</td></tr>
+<tr><td>User.username</td><td>text, required, unique</td><td></td></tr>
+<tr><td>User.passwordHash</td><td>text, required</td><td>scrypt result, never the password.</td></tr>
+</tbody>
+</table>
+<p>Indexes: Event by <code>createdAt</code> (newest first); Photo by <code>email.at</code> (rate limit) and by <code>eventId</code> + <code>createdAt</code> (unpaired photos for the timeline). The unique fields are indexed too.</p>
+{{code:server/src/models/Photo.js:8-29}}
+<p>Note: the project notes list fewer Photo fields than the code has, and a comment in <code>User.js</code> still says login belongs to Phase 4. The table above follows the code.</p>
+</div>
+
+<h3 id="s4-rules">4.2 API rules</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The server has two kinds of visitor with two kinds of pass. <strong>Boards</strong> show a shared secret password with every message. <strong>People</strong> log in and receive the wristband cookie. One pass does not open the other's doors.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Base address <code>http://&lt;LAPTOP_IP&gt;:5000</code>. Errors are JSON: <code>{ "error": "..." }</code>. A request or reply's <dfn>status code</dfn> summarises the result:</p>
+<table class="small">
+<thead><tr><th>Code</th><th>Meaning here</th><th>Code</th><th>Meaning here</th></tr></thead>
+<tbody>
+<tr><td>200 / 201</td><td>fine / created</td><td>409</td><td>cannot do that now (board offline)</td></tr>
+<tr><td>400</td><td>invalid data</td><td>413</td><td>too large</td></tr>
+<tr><td>401</td><td>missing or wrong key or login</td><td>415</td><td>wrong content type</td></tr>
+<tr><td>404</td><td>not found</td><td>429</td><td>too many requests (<dfn>rate limit</dfn>)</td></tr>
+<tr><td>500</td><td>server fault (details only in the server log)</td><td>503</td><td>database not connected</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s4-device">4.3 Endpoints for the boards</h3>
+<p>All need the <dfn>header</dfn> (a labelled line sent with a request) <code>x-device-key: &lt;DEVICE_KEY&gt;</code>, accept only <code>deviceId</code> values listed in <code>DEVICE_IDS</code>, and share a limit of 60 requests per minute per IP address. The limit is checked before the key. The S3's 3-second check-in uses about 20 of the 60; the comment in <code>rateLimit.js</code> still speaks of a 30-second heartbeat.</p>
+
+<h4>POST /api/heartbeat</h4>
+<p>Body: <code>rssi</code> from -120 to 0; <code>state</code> 1 to 32 characters; <code>reset</code> optional true/false. Maximum 2 KB.</p>
+<pre>POST /api/heartbeat
+x-device-key: &lt;DEVICE_KEY&gt;
+{ "deviceId": "s3", "rssi": -58, "state": "armed", "reset": true }
+
+200 { "ok": true, "lastSeen": "&lt;ISO_TIME&gt;", "desired": "armed" }</pre>
+
+<h4>POST /api/events</h4>
+<pre>POST /api/events
+x-device-key: &lt;DEVICE_KEY&gt;
+{ "deviceId": "s3", "sensor": "laser", "type": "tripped" }
+
+201 { "_id": "&lt;EVENT_ID&gt;", "deviceId": "s3", "sensor": "laser", "type": "tripped",
+      "photoId": null, "createdAt": "&lt;ISO_TIME&gt;", "__v": 0 }</pre>
+<p><code>photoId</code> is filled in if a photo had already arrived.</p>
+
+<h4>POST /api/photos?deviceId=cam1&amp;reason=trigger</h4>
+<p>The body is the JPEG itself, <code>Content-Type: image/jpeg</code>, maximum 1 MB. <code>reason</code> defaults to <code>trigger</code>, deliberately: an unlabelled photo still counts as an alarm. The body must begin with the three bytes every JPEG begins with.</p>
+<pre>201 { "photoId": "&lt;PHOTO_ID&gt;", "eventId": "&lt;EVENT_ID or null&gt;" }
+415 { "error": "Content-Type must be image/jpeg" }
+400 { "error": "Body is not a JPEG" }</pre>
+
+<h3 id="s4-dash">4.4 Endpoints for login and the dashboard</h3>
+<table class="small">
+<thead><tr><th>Endpoint</th><th>Needs</th><th>Purpose and results</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/health</code></td><td>nothing</td><td><code>{ "ok": true, "db": "connected" }</code>, or 503.</td></tr>
+<tr><td><code>POST /api/auth/login</code></td><td>username, password</td><td>200 and sets the cookie; 400; 401; 429 after 10 tries in 15 minutes from one address.</td></tr>
+<tr><td><code>POST /api/auth/logout</code></td><td>nothing</td><td>Clears the cookie.</td></tr>
+<tr><td><code>GET /api/auth/me</code></td><td>cookie</td><td><code>{ "username": "&lt;USERNAME&gt;" }</code> or 401.</td></tr>
+<tr><td><code>GET /api/devices</code></td><td>cookie</td><td>Every configured device, with <code>online</code> decided by the server.</td></tr>
+<tr><td><code>GET /api/timeline?limit=30&amp;before=&lt;ISO_TIME&gt;</code></td><td>cookie</td><td>Events and unpaired photos, newest first. <code>limit</code> 1 to 100.</td></tr>
+<tr><td><code>PUT /api/alarm</code></td><td>cookie, JSON</td><td>Arm or disarm; 400, 409, 415.</td></tr>
+<tr><td><code>GET /api/photos/:id/file</code></td><td>cookie</td><td>The JPEG; 404 if unknown.</td></tr>
+</tbody>
+</table>
+<pre>GET /api/devices
+200 { "serverTime": "&lt;ISO_TIME&gt;", "devices": [
+  { "deviceId": "s3", "online": true, "lastSeen": "&lt;ISO_TIME&gt;", "rssi": -58,
+    "state": "armed", "desired": "armed", "controllable": true } ] }
+
+GET /api/timeline?limit=2
+200 { "items": [
+  { "kind": "event", "_id": "&lt;EVENT_ID&gt;", "deviceId": "s3", "sensor": "laser",
+    "type": "armed", "photoId": null, "createdAt": "&lt;ISO_TIME&gt;" } , ... ],
+  "nextBefore": "&lt;ISO_TIME or null&gt;" }
+
+PUT /api/alarm
+{ "desired": "disarmed" }          ("deviceId" is optional and defaults to "s3")
+200 { "deviceId": "s3", "online": true, ..., "state": "armed", "desired": "disarmed" }
+409 { "error": "The board is offline; it cannot be disarmed" }</pre>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>nextBefore</code> is a <dfn>cursor</dfn>: "give me items older than this time". Unlike page numbers, it does not shift when new events arrive. The dashboard receives ids, never file names.</p>
+</div>
+
+<h3 id="s4-socket">4.5 Live messages (Socket.IO)</h3>
+<table class="small">
+<thead><tr><th>Message</th><th>Sent when</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td><code>device:status</code></td><td>a board sends anything, arm/disarm changes, or a board goes offline</td><td>same shape as one entry of <code>/api/devices</code></td></tr>
+<tr><td><code>event:new</code></td><td>an event is stored</td><td>timeline item, kind <code>event</code></td></tr>
+<tr><td><code>photo:new</code></td><td>a photo is stored</td><td>timeline item, kind <code>photo</code>, with <code>eventId</code> if paired</td></tr>
+</tbody>
+</table>
+
+<h3 id="s4-cam">4.6 The camera's own mini web server (port 80)</h3>
+<table class="small">
+<thead><tr><th>Request</th><th>Reply</th></tr></thead>
+<tbody>
+<tr><td><code>GET /</code></td><td><code>200 espcam alive</code></td></tr>
+<tr><td><code>GET /trigger?key=&lt;TRIGGER_KEY&gt;</code></td><td><code>200 OK</code>, photo follows; or <code>401 unauthorized</code></td></tr>
+</tbody>
+</table>
+</section>

@@ -1,0 +1,164 @@
+<section class="chapter" id="s8">
+<h2>8. Arm and disarm in depth</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><strong>Armed</strong> means watching; <strong>disarmed</strong> means deliberately ignoring the beam, for example while the family walks through. The button is in the dashboard but the laser is on the board, so a wish has to travel from one to the other, over WiFi that sometimes fails. This is the hardest part, because the system must never sit silently switched off by accident.</p>
+</div>
+
+<h3 id="s8-pull">8.1 Why the board asks, instead of the server telling</h3>
+<div class="plain">
+<span class="label">Analogy</span>
+<p>Instead of the office phoning a guard whose number keeps changing, the guard phones the office every three seconds: "All fine here, anything for me?" The office only has to answer.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li>The S3's IP address can change; with pulling (<dfn>pull</dfn>, as opposed to <dfn>push</dfn>) the server never needs it. <span class="tag">Recorded</span></li>
+<li>The S3 needs no command server of its own (the original plan had one).</li>
+<li>The same message serves as heartbeat and as command channel.</li>
+<li>Cost: a click takes up to about 3 s to be heard, and the board sends constant small requests.</li>
+</ul>
+</div>
+
+<h3 id="s8-two">8.2 Two different facts: desired and reported</h3>
+<table>
+<thead><tr><th>Field</th><th>Question it answers</th><th>Who sets it</th></tr></thead>
+<tbody>
+<tr><td><code>desired</code></td><td>What does the owner want?</td><td>Dashboard (<code>PUT /api/alarm</code>); the board's <code>reset</code> returns it to <code>armed</code></td></tr>
+<tr><td><code>state</code></td><td>What is the board really doing? (<code>armed</code>, <code>alarm</code>, <code>not armed</code>, <code>disarmed</code>)</td><td>Only the board, in its heartbeat</td></tr>
+</tbody>
+</table>
+<p>The dashboard shows the reported state, so clicking never makes it claim something that has not happened. While the two disagree it shows "Waiting for the board…".</p>
+
+<seq caption="Figure 10. Disarm, then Arm.">
+Owner | Server | S3
+S3 > Server: heartbeat, state armed
+Server >> S3: desired armed
+Owner > Server: PUT /api/alarm disarmed
+Server >> Owner: desired disarmed, state still armed (waiting)
+S3 > Server: heartbeat (within about 3 s)
+Server >> S3: desired disarmed
+S3: laser off, buzzer off, alarm cleared
+S3 > Server: event "disarmed", then heartbeat state disarmed
+Server >> Owner: device:status: disarmed
+= later: Arm
+Owner > Server: PUT /api/alarm armed
+S3 > Server: heartbeat
+Server >> S3: desired armed
+S3: laser on, re-calibrate
+S3 > Server: event "armed", then heartbeat state armed
+</seq>
+
+<h3 id="s8-states">8.3 The states of the tripwire</h3>
+<figure>
+<svg viewBox="0 0 760 430" role="img" aria-label="State diagram of the S3">
+<defs><marker id="st" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="2">
+<rect x="290" y="20" width="180" height="50" rx="22"/>
+<rect x="40" y="150" width="180" height="50" rx="22"/>
+<rect x="540" y="150" width="180" height="50" rx="22"/>
+<rect x="540" y="330" width="180" height="50" rx="22"/>
+<rect x="40" y="330" width="180" height="50" rx="22"/>
+</g>
+<g fill="none" stroke="#000" stroke-width="1.4">
+<path d="M380 2V20" marker-end="url(#st)"/>
+<path d="M300 66L180 150" marker-end="url(#st)"/>
+<path d="M460 66L580 150" marker-end="url(#st)"/>
+<path d="M630 200V330" marker-end="url(#st)"/>
+<path d="M540 355H220" marker-end="url(#st)"/>
+<path d="M540 190L205 336" marker-end="url(#st)"/>
+<path d="M110 200V330" marker-end="url(#st)"/>
+<path d="M130 330C260 250 330 160 365 70" marker-end="url(#st)" stroke-dasharray="6 4"/>
+</g>
+<g font-size="12.5" text-anchor="middle">
+<text x="380" y="50" font-weight="700">CALIBRATING</text>
+<text x="130" y="180" font-weight="700">NOT ARMED</text>
+<text x="630" y="180" font-weight="700">ARMED</text>
+<text x="630" y="360" font-weight="700">ALARM (latched)</text>
+<text x="130" y="360" font-weight="700">DISARMED</text>
+<text x="455" y="12">power on</text>
+<text x="170" y="98">beam gap &lt; 300</text>
+<text x="590" y="98">beam gap &#8805; 300</text>
+<text x="690" y="260">3 low</text><text x="690" y="277">readings</text>
+<text x="380" y="348">dashboard: disarm</text>
+<text x="450" y="260" stroke="#fff" stroke-width="5" paint-order="stroke">dashboard: disarm</text>
+<text x="70" y="260">dashboard:</text><text x="70" y="277">disarm</text>
+<text x="425" y="130">dashboard: arm,</text><text x="425" y="147">or 30 s without server</text>
+<text x="380" y="412">Typing r in the Serial Monitor goes to CALIBRATING from any state.</text>
+</g>
+</svg>
+<figcaption>Figure 11. State diagram. A "state" is the situation the board is in; arrows show what changes it.</figcaption>
+</figure>
+<p>Note that there is no direct route from ALARM back to ARMED on the dashboard. The owner presses "Silence and disarm", then "Arm".</p>
+
+<h3 id="s8-reset">8.4 The reset flag: what happens after a reboot</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Suppose you disarmed the system yesterday and the board then lost power. When it wakes, it is watching again. It must tell the office "I have restarted, forget the old instruction", and keep saying so until the office answers.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>A counter, <code>resetSeq</code>, starts at 1 and is increased on <code>r</code> and on a safe re-arm. The check-in task remembers the last number the server answered (<code>ackedSeq</code>, starting at 0) and adds <code>"reset":true</code> while they differ.</p>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:124-135}}
+<ul>
+<li>A counter, not a true/false flag, so a second reset during a request is not lost: a reply to an older request fails <code>seq == resetSeq</code> and is ignored. Otherwise a stale "disarmed" could switch off a board that had just re-armed.</li>
+<li>On the server, <code>reset:true</code> sets <code>desired</code> back to <code>armed</code> before replying.</li>
+</ul>
+{{code:server/src/routes/device.js:58-61}}
+</div>
+
+<h3 id="s8-safe">8.5 Safe defaults</h3>
+<table>
+<thead><tr><th>Situation</th><th>Behaviour</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Power on or restart</td><td>Always arms, and resets the wish to armed</td><td>A forgotten disarm must not survive.</td></tr>
+<tr><td>Disarmed, and no valid server reply for 30 s</td><td>Re-arms by itself</td><td>If the board cannot hear the owner, it protects.</td></tr>
+<tr><td>Server unreachable while armed</td><td>Keeps watching, buzzing and calling the camera</td><td>The server is only an observer.</td></tr>
+<tr><td>Disarm clicked while the S3 is offline</td><td>Refused with 409; the button is disabled</td><td>A forgotten click must not take effect whenever the board returns.</td></tr>
+<tr><td>Arm clicked while offline</td><td>Accepted by the server (the button itself is disabled)</td><td>Arming is the safe direction.</td></tr>
+</tbody>
+</table>
+{{code:server/src/routes/dashboard.js:92-96}}
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:214-223}}
+<p>These commands are <dfn>level-triggered</dfn>: the board repeatedly compares what is wanted with what it is doing, rather than reacting once to a one-time order. A missed message therefore costs only a few seconds.</p>
+<p><strong>One edge case:</strong> "offline" means 15 s of silence. If you click Disarm in the first seconds after the board loses WiFi, the server still believes it is online and stores the wish. If the board returns without restarting, it will then disarm.</p>
+
+<h3 id="s8-cores">8.6 Two processor cores</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The ESP32-S3 has two <dfn>cores</dfn>, like two workers. One only watches the beam. The other makes the phone calls. If a call hangs because the laptop is off, the watcher does not notice.</p>
+</div>
+<figure>
+<svg viewBox="0 0 760 175" role="img" aria-label="Two cores and shared variables">
+<defs><marker id="co" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="1.8"><rect x="10" y="20" width="220" height="135" rx="8"/><rect x="530" y="20" width="220" height="135" rx="8"/><rect x="290" y="20" width="180" height="135" rx="4" stroke-dasharray="6 4"/></g>
+<g stroke="#000" stroke-width="1.4" fill="none"><path d="M230 65H290" marker-end="url(#co)"/><path d="M470 65H530" marker-end="url(#co)"/><path d="M530 120H470" marker-end="url(#co)"/><path d="M290 120H230" marker-end="url(#co)"/></g>
+<g font-size="12" text-anchor="middle">
+<text x="120" y="42" font-weight="700">Core 0: serverTask</text><text x="120" y="70">every 3 s: send state</text><text x="120" y="90">read the reply</text><text x="120" y="125">never touches hardware</text>
+<text x="640" y="42" font-weight="700">Core 1: loop()</text><text x="640" y="70">reads the light sensor</text><text x="640" y="90">drives laser and buzzer</text><text x="640" y="110">calibrates, arms, disarms</text>
+<text x="380" y="42" font-weight="700">Shared variables</text><text x="380" y="62">serverDesired</text><text x="380" y="80">lastReplyMs</text><text x="380" y="117">armed, alarmOn,</text><text x="380" y="135">disarmed, resetSeq</text>
+</g>
+</svg>
+<figcaption>Figure 12. Each shared value has one writer for normal operation; the other side only reads it.</figcaption>
+</figure>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><dfn>FreeRTOS</dfn> is the small operating system inside the chip's software that can run several <dfn>tasks</dfn> side by side. The check-in is started as a task pinned to core 0, with 8192 bytes of working memory and low priority:</p>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:180-181}}
+<p><code>volatile</code> tells the compiler that a value can change at any moment from elsewhere, so it must be read afresh each time. <code>loop()</code> also writes <code>serverDesired</code> (to 0) on a reset; apart from that, writers are separate. No locks are used.</p>
+<p>The separation covers the <em>check-in only</em>. The camera trigger and event posts are made by <code>loop()</code> itself and can hold it up for a few seconds at the moment of a trip, a disarm or a calibration (section 9).</p>
+</div>
+
+<h3 id="s8-button">8.7 What the button shows</h3>
+<table class="small">
+<thead><tr><th>Situation</th><th>Button</th><th>Note shown</th></tr></thead>
+<tbody>
+<tr><td>Online, armed</td><td>Disarm</td><td>none</td></tr>
+<tr><td>Online, alarm</td><td>Silence and disarm</td><td>none</td></tr>
+<tr><td>Online, wish differs from state</td><td>the opposite action</td><td>Waiting for the board…</td></tr>
+<tr><td>Online, "not armed"</td><td>Disarm</td><td>Beam not detected; aim, then Disarm and Arm</td></tr>
+<tr><td>Offline</td><td>disabled</td><td>Cannot be changed, or "re-arms itself within 30 s"</td></tr>
+</tbody>
+</table>
+<p>These rules are in <code>client/src/lib/alarmControl.js</code> and have their own tests.</p>
+</section>

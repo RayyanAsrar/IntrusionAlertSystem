@@ -1,0 +1,153 @@
+<section class="chapter" id="s5">
+<h2>5. Key workflows</h2>
+<p>A <dfn>workflow</dfn> is the order in which things happen. In a <dfn>sequence diagram</dfn>, each column is one participant, time runs downwards, a solid arrow is a request and a dashed arrow is a reply or a pushed message.</p>
+
+<h3 id="s5-trip">5.1 A laser trip, from broken beam to your inbox</h3>
+<div class="plain">
+<span class="label">The story</span>
+<p>Someone steps through the beam. The S3 notices the light has dropped and, before anything else, switches the buzzer on. It then calls the camera: "picture, now!" The camera says "OK" at once and takes it. Next the S3 tells the laptop "I was tripped". The camera sends the picture to the laptop. The laptop staples the picture to the report, shows both on the dashboard, waits five seconds, emails you, and files a copy with Google.</p>
+</div>
+<seq caption="Figure 5. A trip, end to end (usual order; steps from the S3 and the camera can overlap).">
+S3 | Camera | Server | Dashboard | Google
+S3: 3 low readings: alarm latched, buzzer on
+S3 > Camera: GET /trigger?key=...
+Camera >> S3: 200 OK (immediately)
+Camera: captures the photo
+S3 > Server: POST event "tripped"
+Server >> Dashboard: event:new
+Camera > Server: POST photo (reason trigger)
+Server: saves file, pairs photo with event
+Server >> Camera: 201 created
+Server >> Dashboard: photo:new
+Dashboard > Server: GET photo file (with cookie)
+= about 5 seconds later
+Server > Google: Gmail: alert email with photo
+Server > Google: Apps Script: Drive copy, notify=false
+</seq>
+
+<h3 id="s5-photo">5.2 How a photo travels from the camera to the dashboard</h3>
+<ol>
+<li><strong>Capture.</strong> The camera discards one possibly old frame and takes a new one. It is held as JPEG bytes in the camera's memory.</li>
+<li><strong>Upload.</strong> Those bytes are sent unchanged to <code>POST /api/photos?deviceId=cam1&amp;reason=trigger</code> with the device key.</li>
+<li><strong>Checks.</strong> The server checks the rate limit, key, content type, size (1 MB), device name, reason and the JPEG's opening bytes.</li>
+<li><strong>Save.</strong> It writes a file to <code>server/uploads/</code> named from the time, the device and random characters, then creates a Photo record. If the record cannot be written, the file is deleted.</li>
+<li><strong>Pair.</strong> It tries to link the photo to a recent <code>tripped</code> event.</li>
+<li><strong>Reply.</strong> The camera gets <code>201</code> and is free again.</li>
+<li><strong>Announce.</strong> The server pushes <code>photo:new</code> containing the photo's id, not the file.</li>
+<li><strong>Display.</strong> React adds a thumbnail whose address is <code>/api/photos/&lt;PHOTO_ID&gt;/file</code>.</li>
+<li><strong>Fetch.</strong> The browser requests that address, sending the login cookie automatically. The server checks it, looks up the file name in the database and sends the JPEG.</li>
+</ol>
+<div class="plain">
+<span class="label">Analogy</span>
+<p>A cloakroom. The coat (file) goes into a locked room. The register (database) records it. The announcement only says "ticket number 42 has arrived". To see the coat you show your pass and your ticket number; you never walk into the room yourself.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+{{code:server/src/routes/device.js:133-138}}
+{{code:server/src/routes/dashboard.js:60-79}}
+</div>
+
+<h3 id="s5-login">5.3 Opening the dashboard and staying up to date</h3>
+<seq caption="Figure 6. Login, first load and live updates.">
+Browser | Server
+Browser > Server: GET /api/auth/me
+Server >> Browser: 401 (not logged in): show login form
+Browser > Server: POST /api/auth/login
+Server >> Browser: 200 + session cookie
+Browser > Server: GET /api/devices and /api/timeline
+Browser > Server: open Socket.IO (cookie checked)
+Server >> Browser: live: device:status, event:new, photo:new
+= connection lost, then restored
+Browser > Server: reconnect, then fetch devices and timeline again
+</seq>
+<p><strong>Story:</strong> the page first asks "do you know me?". If not, you log in. It then downloads the current picture and opens a live line for changes. If the line drops (the screen says "Reconnecting…"), it redials and downloads again, so nothing missed stays missing. If the server rejects the cookie, the page returns to the login form.</p>
+
+<h3 id="s5-online">5.4 Knowing whether a device is online</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>It works like a ward round: each board must say "still here" regularly. If it has been quiet too long, it is marked offline.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Any heartbeat, event or photo updates <code>lastSeen</code>. The S3 is offline after 15 s of silence, other devices after 75 s (one lost 30 s heartbeat is tolerated). Because silence produces no request, a timer re-checks every 5 s and pushes <code>device:status</code> when the answer changes.</p>
+{{code:server/src/services/presence.js:6-12}}
+</div>
+</section>
+
+<section class="chapter" id="s6">
+<h2>6. Event and photo pairing</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Two couriers leave for the same office: one carries the note "the alarm went off", the other carries the photograph. You cannot know who arrives first. So whoever arrives second looks on the desk for the first one's delivery and staples them together. Only recent deliveries count, so an old note is never stapled to a new photo.</p>
+<p>The photo can win the race because the S3 calls the camera <em>before</em> it reports to the server, and the camera uploads quickly.</p>
+</div>
+<seq caption="Figure 7. Order A: the event arrives first.">
+S3 | Server | Camera
+S3 > Server: event "tripped"
+Server: no photo yet: event waits
+Camera > Server: photo, reason trigger
+Server: claims newest tripped event without a photo, at most 10 s old
+</seq>
+<seq caption="Figure 8. Order B: the photo arrives first.">
+S3 | Server | Camera
+Camera > Server: photo, reason trigger
+Server: no event yet: photo waits
+S3 > Server: event "tripped"
+Server: claims newest unpaired trigger photo, at most 10 s old
+</seq>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Photo arriving second (<code>ATTACH_WINDOW_MS</code> = 10 000):</p>
+{{code:server/src/routes/device.js:142-149}}
+<p>Event arriving second (<code>PHOTO_FIRST_WINDOW_MS</code> = 10 000):</p>
+{{code:server/src/routes/device.js:77-90}}
+<h4>The atomic claim</h4>
+<p>The condition <code>photoId: null</code> (or <code>eventId: null</code>) and the update happen inside one <code>findOneAndUpdate</code>. If two photos arrive at the same instant, only one can take a given event, because after the first claim it no longer matches. "Look, then write" as two steps would allow both to take it. Analogy: grabbing the last ticket from a hook, as opposed to seeing it and reaching for it later.</p>
+<p><strong>Precise limit:</strong> each claim is atomic, but writing the link on <em>both</em> records is two operations, not one transaction. The conditions on empty fields keep the usual cases consistent.</p>
+<h4>Rules and consequences</h4>
+<ul>
+<li>Only <code>trigger</code> photos and <code>tripped</code> events pair. A start-up photo can never steal a real alarm's event.</li>
+<li>The camera takes at most one triggered photo per 30 s, so a second trip inside that time keeps an event with no photo. The dashboard says so after 60 s.</li>
+<li>A <code>trigger</code> photo whose event never arrives is shown on its own with "No tripped event was received for this photo".</li>
+<li>A photo or event later than 10 s stays unpaired, though a <code>trigger</code> photo still raises the alarm email.</li>
+</ul>
+<h4>The same problem in the browser</h4>
+<p>Live messages can also arrive in either order. <code>client/src/lib/merge.js</code> applies three rules after every change: one row per item (an event never loses a photo it has), a photo that belongs to an event gets no row of its own, and newest comes first. If <code>photo:new</code> names an event the page has not seen yet, <code>Dashboard.jsx</code> remembers the link.</p>
+{{code:client/src/lib/merge.js:12-21}}
+</div>
+</section>
+
+<section class="chapter" id="s7">
+<h2>7. The email alert pipeline</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>After a photo arrives, the server waits five seconds, then asks in order: Is this really an alarm? Have I written to you too recently or too often? Can I send the email myself? If I cannot, I ask the Google helper to send it. Either way the helper files a copy. Because the helper is asked to write only when I failed, you get one email, not two.</p>
+</div>
+<flow caption="Figure 9. Decision flow for each new photo (server/src/services/alerts.js).">
+Photo stored; camera already answered; wait 5 s
+? Alarm? (reason is trigger, or linked to a tripped event) | no: No email. Drive copy, notify=false
+? Is server email configured? | no: Status skipped. Drive copy, notify=TRUE (Google emails)
+? Rate-limit slot free? | no: Status limited. Drive copy, notify=false (no email at all)
+? Did Gmail accept the message? | no: Status failed. Drive copy, notify=TRUE (Google emails)
+Status sent. Drive copy, notify=false
+</flow>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><strong>The alarm rule.</strong> Either condition is enough, so one lost message cannot silence the alarm. The record is re-read after the delay, so a late event can still lend its sensor name.</p>
+{{code:server/src/services/alerts.js:36-38}}
+<p><strong>Rate limit.</strong> At least 25 s between alerts and at most 50 in any 24 hours, counted from <code>email.at</code> in the database, so a restart does not reset it. Claims are queued through one promise chain, so two photos finishing together cannot both see "no recent email".</p>
+{{code:server/src/services/alerts.js:13-21}}
+<p><strong>Sending.</strong> <code>mailer.js</code> builds a plain-text message with subject <code>ALERT: Laser tripwire triggered</code>, the JPEG attached as <code>intruder.jpg</code>, and a link (<code>DASHBOARD_URL</code>, or the laptop's current addresses). It gives up on a connection after 10 s and on a silent socket after 20 s.</p>
+{{code:server/src/services/alerts.js:50-64}}
+<p><strong>No duplicates.</strong> The steps run strictly one after another, and <code>notify</code> is decided by the outcome of the first.</p>
+</div>
+<h3 id="s7-limits">7.1 Limits worth knowing</h3>
+<ul>
+<li>If the server restarts during the 5 s wait, that photo gets neither email nor Drive copy.</li>
+<li>If server email is <em>not configured</em>, the server's rate limit is not applied to Google's email; only the camera's 30 s cooldown spaces alerts.</li>
+<li>A failed send still uses up its rate-limit slot.</li>
+<li>The fallback needs the Drive settings; without them a failed email means no email.</li>
+<li>In the rare case that Gmail accepts a message but the confirmation is lost, the fallback could send a second one.</li>
+<li>No internet means no email by either route, and nothing is retried later.</li>
+</ul>
+</section>

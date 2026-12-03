@@ -1,0 +1,132 @@
+<section class="chapter" id="s9">
+<h2>9. Firmware code walkthrough</h2>
+<p>Both sketches have the same skeleton: <code>setup()</code> runs once at power-on, then <code>loop()</code> runs again and again for ever. A <dfn>function</dfn> is a named block of instructions. A <dfn>pin</dfn> (<dfn>GPIO</dfn>) is a metal contact the program can switch on or off, or read. <dfn>Serial Monitor</dfn> is a text window on the computer connected by USB, used to watch and command the board.</p>
+
+<h3 id="s9-secrets">9.1 Why secrets.h exists</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Passwords are kept on a separate sheet that is never photocopied. The program says "look on that sheet".</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Each sketch includes <code>secrets.h</code>, which git ignores; only the template is shared. It also means the server address is one line to change.</p>
+{{code:firmware/laser_alarm_wifi/secrets.example.h:3-5}}
+<p>The template also defines <code>CAM_IP_MANUAL</code>, <code>SERVER_HOST</code>, <code>SERVER_PORT</code> and <code>DEVICE_KEY</code>. <code>TRIGGER_KEY</code> must match in both sketches. The values are built into the uploaded program, so someone holding the board could extract them.</p>
+</div>
+
+<h3 id="s9-s3">9.2 laser_alarm_wifi.ino (ESP32-S3)</h3>
+<flow caption="Figure 13. The S3 sketch.">
+setup(): pins, serial, WiFi, calibrate(), start serverTask on core 0
+loop(): handle 'r' from the Serial Monitor
+loop(): apply the dashboard's wish (disarm or arm)
+? Disarmed with no server reply for 30 s? | yes: armAndTellServer()
+Read the light sensor (skipped when disarmed)
+? Armed, no alarm yet, and 3 low readings in a row? | yes: Latch alarm, buzzer on, call camera, post "tripped"
+Beep if alarm is on; print status every 200 ms; wait 5 ms; repeat
+</flow>
+
+<h4>Pins and settings</h4>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:14-19}}
+<p>GPIO 11 switches the laser, GPIO 2 reads the light sensor (<dfn>LDR</dfn>, a light-dependent resistor module), GPIO 10 drives the buzzer through a transistor.</p>
+
+<h4>readAvg(): steady readings</h4>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:41-45}}
+<p>One electrical reading jitters. Averaging 8 readings taken 1 ms apart smooths it. The <dfn>ADC</dfn> (analogue-to-digital converter) turns a voltage into a number from 0 to 4095 (12 bits). The pin must belong to the first converter (ADC1), because the second does not work while WiFi is on.</p>
+
+<h4>connectWifi()</h4>
+<p>Tries for at most 15 s, then carries on. An alarm without a network is better than no alarm. On success it announces itself by name with mDNS. The sketch has no explicit reconnect code of its own.</p>
+
+<h4>calibrate(): learning the room</h4>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Rooms differ and daylight changes, so a fixed number would not work. The board looks with the laser off ("how bright is the room?"), then with it on ("how bright is the beam?"), and draws the line halfway.</p>
+</div>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:149-167}}
+<figure>
+<svg viewBox="0 0 760 120" role="img" aria-label="Calibration number line">
+<path d="M30 60H730" stroke="#000" stroke-width="2"/>
+<g stroke="#000" stroke-width="2"><path d="M30 52V68M168 45V75M542 45V75M730 52V68"/><path d="M355 30V90" stroke-dasharray="5 3"/></g>
+<g font-size="12" text-anchor="middle"><text x="30" y="88">0</text><text x="730" y="88">4095</text><text x="168" y="36">ambient (laser off)</text><text x="168" y="92">example: 800</text><text x="542" y="36">beam (laser on)</text><text x="542" y="92">example: 3000</text><text x="355" y="20" font-weight="700">threshold: 1900</text><text x="261" y="110">below the line = beam broken</text><text x="540" y="110">above = beam present</text></g>
+</svg>
+<figcaption>Figure 14. Calibration, with made-up example numbers.</figcaption>
+</figure>
+<ul>
+<li><strong>600 ms waits</strong> let the sensor settle after the laser changes.</li>
+<li><strong>Threshold halfway</strong> leaves the largest margin on both sides.</li>
+<li><strong>Minimum gap 300:</strong> if the beam is not at least this much brighter than the room, the line would be lost in noise (laser mis-aimed, room too bright, or sensor fault). The board refuses to arm and says so. A badly behaving sensor therefore shows up as "not armed" or as false trips.</li>
+<li>WiFi is connected before calibrating, so its electrical effect on readings is included.</li>
+<li>On success it posts an <code>armed</code> event.</li>
+</ul>
+
+<h4>The trip rule: three low readings, and a latch</h4>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:227-239}}
+<ul>
+<li><strong><dfn>Debounce</dfn>:</strong> one odd reading (electrical noise, a flicker) must not set off the alarm. Any good reading resets the count. Three loops take only a fraction of a second, so a person cannot slip through.</li>
+<li><strong><dfn>Latch</dfn>:</strong> once tripped the alarm stays on even if the beam returns; an intruder walks through in a moment. <code>!alarmOn</code> ensures the camera and server are called once.</li>
+<li><strong>Order:</strong> buzzer (instant, needs no network), camera (the intruder must still be in view), then the server.</li>
+<li><strong>Buzzer:</strong> the last line switches it 250 ms on, 250 ms off. While the two network calls are running, the loop is paused there, so the buzzer sounds continuously until they finish.</li>
+</ul>
+
+<h4>findCamera() and triggerCamera()</h4>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:79-87}}
+<p>The camera is found by name (or <code>CAM_IP_MANUAL</code>) and the address remembered; a failed call makes the S3 search again next time. Short <dfn>timeouts</dfn> (how long to wait before giving up: 1 s to connect, 1.5 s for a reply) limit how long a missing camera can stall the loop.</p>
+
+<h4>postJson(), postEvent(), stateName()</h4>
+<p><code>postJson</code> sends text to the server with the device key and the same short timeouts. A failure is only printed. <code>postEvent</code> builds the small JSON message; <code>stateName</code> turns the three true/false values into one word, with alarm taking priority.</p>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:112-114}}
+
+<h4>serverTask(): the check-in on core 0</h4>
+<p>Every 3 s it sends signal strength, state and possibly the reset flag, then searches the reply text for the word <code>desired</code>. Searching text avoids a JSON library for a reply with one value of interest. It prints only when the link is gained or lost. See section 8.</p>
+
+<h4>setup(), doDisarm(), doArm(), armAndTellServer()</h4>
+{{code:firmware/laser_alarm_wifi/laser_alarm_wifi.ino:184-206}}
+<p><code>setup()</code> sets the buzzer off first, calibrates, and only then starts the task. Disarming turns the laser off and clears any alarm. Arming <em>always</em> re-calibrates, since the light may have changed. <code>armAndTellServer()</code> behaves like a restart.</p>
+
+<h4>Serial commands and output</h4>
+<p>One command: <code>r</code> re-calibrates and re-arms. A status line such as <code>value=&lt;n&gt;  threshold=&lt;n&gt;  armed</code> is printed five times a second.</p>
+
+<h3 id="s9-cam">9.3 esp32cam_wifi_trigger.ino (ESP32-CAM)</h3>
+<flow caption="Figure 15. The camera sketch.">
+setup(): start the camera
+? Camera started? | no: Stop here; loop() only sleeps
+Connect WiFi (waits until it succeeds), name espcam.local
+Start web server, upload a "boot" photo, send a heartbeat
+loop(): answer web requests
+? Trigger flag set and 30 s cooldown over? | yes: Capture, upload, start new cooldown
+Every 30 s send a heartbeat; check for 'p'; repeat
+</flow>
+
+<h4>Camera pins and initCamera()</h4>
+<p>The 16 <code>#define</code> lines give names to the fixed wiring of the "AI-Thinker" camera board.</p>
+{{code:firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino:62-68}}
+<p>The camera produces JPEG itself. <code>SVGA</code> (800×600) keeps uploads small; quality 12 is a good compromise (lower number = better). The picture is held in <dfn>PSRAM</dfn>, extra memory on the board, and "grab latest" prefers a fresh frame. If starting fails, an error code is printed.</p>
+
+<h4>ensureWifi() and setup()</h4>
+<p><code>ensureWifi()</code> reconnects, waiting up to 10 s, before an upload. In <code>setup()</code>, WiFi power saving is switched off so incoming requests are answered quickly. Unlike the S3, the camera waits indefinitely for WiFi: without a network it has nothing to do.</p>
+
+<h4>handleTrigger(): flag now, work later</h4>
+{{code:firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino:139-146}}
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A waiter says "right away" and only then goes to the kitchen. The S3 is not kept waiting for several seconds while a photo is uploaded; it would give up and think the camera was missing.</p>
+</div>
+
+<h4>loop(): cooldown</h4>
+{{code:firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino:177-189}}
+<p>A <dfn>cooldown</dfn> is a rest period: at most one triggered photo (and so one alert) per 30 s. <code>hasShot</code> lets the very first trigger through. The rest period starts after the upload ends, even if it failed. An ignored trigger was already answered <code>OK</code>.</p>
+
+<h4>sendPhoto(): capture first, upload second</h4>
+{{code:firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino:93-96}}
+{{code:firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino:108-119}}
+<ul>
+<li>The stored old frame is thrown away so the picture shows <em>now</em>.</li>
+<li>The photo is taken before any network work, so slow WiFi cannot make it miss the intruder.</li>
+<li>The raw bytes are the whole request body; headers say they are a JPEG and carry the device key. <code>deviceId</code> and <code>reason</code> are in the address.</li>
+<li>Success means status 201. The memory is always handed back; a failed upload is not retried.</li>
+<li>Reasons: <code>trigger</code> (alarm), <code>boot</code> (start-up self-test), <code>manual</code> (typed <code>p</code>, which ignores the cooldown). Only <code>trigger</code> raises an alarm on its own.</li>
+</ul>
+
+<h4>Boot photo and sendHeartbeat()</h4>
+<p>The start-up photo proves camera, WiFi, key and server address in one go: the Serial Monitor shows <code>Boot test uploaded</code>. <code>sendHeartbeat()</code> reports <code>"state":"ready"</code> every 30 s and is postponed if a trigger is waiting.</p>
+<p><strong>One job at a time:</strong> while uploading, the camera cannot answer web requests. An S3 call made then may time out.</p>
+</section>

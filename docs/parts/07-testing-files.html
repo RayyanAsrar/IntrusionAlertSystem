@@ -1,0 +1,122 @@
+<section class="chapter" id="s10">
+<h2>10. Simulator and testing</h2>
+<h3 id="s10-why">10.1 Why we built a fake device</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A <dfn>simulator</dfn> is a stand-in, like a crash-test dummy. It sends the server the same messages the boards would, so the software can be tried without wires or a laser, and any order of events can be produced on demand.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>scripts/simulate-device.js</code>, run from <code>server/</code> with <code>npm run sim -- &lt;command&gt;</code>. It reads <code>DEVICE_KEY</code> from <code>.env</code> and talks to <code>http://localhost:5000</code> (or <code>SERVER_URL</code>). <strong>Run this way it writes into your real database and <code>uploads/</code></strong>, and a <code>trigger</code> photo can send a real email.</p>
+<table class="small">
+<thead><tr><th>Command</th><th>What it does</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td><code>trip</code></td><td>heartbeat, <code>tripped</code> event, 2 s pause, <code>trigger</code> photo</td><td>Pairing when the event is first; alert pipeline</td></tr>
+<tr><td><code>trip-photo-first</code></td><td>heartbeat, photo, 1 s pause, event</td><td>Pairing in the other (likely real) order</td></tr>
+<tr><td><code>heartbeat [id]</code></td><td>one heartbeat (always says <code>armed</code>)</td><td>Key accepted; device shows online</td></tr>
+<tr><td><code>event &lt;type&gt; [id]</code></td><td>one event</td><td>Event storage and live update</td></tr>
+<tr><td><code>photo [path] [reason]</code></td><td>uploads a JPEG; default reason <code>manual</code></td><td>Upload checks; a plain test sends no alarm email</td></tr>
+<tr><td><code>s3</code></td><td>behaves like the S3 until stopped</td><td>Arm/disarm without hardware</td></tr>
+</tbody>
+</table>
+<p><strong>The embedded test JPEG.</strong> A real 64×48 picture (grey, with the word TEST) is written into the script as base64, so no picture file is needed and the dashboard has something to show.</p>
+<p><strong>The <code>s3</code> mode</strong> copies the firmware's rules: report state every 3 s, send <code>reset:true</code> until answered, follow <code>desired</code>, post <code>armed</code>/<code>disarmed</code> events, and re-arm after 30 s without a reply. It does not imitate calibration, the laser or alarms.</p>
+{{code:scripts/simulate-device.js:39-66}}
+</div>
+
+<h3 id="s10-output">10.2 Example output</h3>
+<p>Captured while writing this document, against a temporary server with a throwaway database; identifiers shortened.</p>
+<pre>$ npm run sim -- trip
+heartbeat  200 {"ok":true,"lastSeen":"&lt;ISO_TIME&gt;","desired":"armed"}
+event      201 {"deviceId":"s3","sensor":"laser","type":"tripped","photoId":null,"_id":"&lt;E1&gt;",...}
+photo      201 {"photoId":"&lt;P1&gt;","eventId":"&lt;E1&gt;"}          &lt;- photo claimed the event
+
+$ npm run sim -- trip-photo-first
+heartbeat  200 {"ok":true,"lastSeen":"&lt;ISO_TIME&gt;","desired":"armed"}
+photo      201 {"photoId":"&lt;P2&gt;","eventId":null}            &lt;- nothing to claim yet
+event      201 {"_id":"&lt;E2&gt;",...,"photoId":"&lt;P2&gt;",...}       &lt;- event claimed the photo
+
+$ npm run sim -- photo
+photo      201 {"photoId":"&lt;P3&gt;","eventId":null}            &lt;- manual photos never pair
+
+$ npm run sim -- s3          (while Disarm, then Arm, were requested)
+Simulated S3 running (Ctrl-C to stop). Armed.
+Dashboard: DISARM
+Dashboard: ARM</pre>
+
+<h3 id="s10-auto">10.3 Automated tests</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>An <dfn>automated test</dfn> is a program that uses our program and checks the answers. Ours work in a rehearsal room: a spare database, a spare photo folder, a fake post office and a fake Google. The rehearsal cannot send you an email or touch your photos.</p>
+</div>
+<figure>
+<svg viewBox="0 0 760 190" role="img" aria-label="Test isolation">
+<defs><marker id="te" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="1.5"><rect x="10" y="65" width="150" height="55" rx="6"/><rect x="280" y="65" width="190" height="55" rx="6" stroke-width="2.4"/><rect x="560" y="5" width="190" height="38" rx="4"/><rect x="560" y="53" width="190" height="38" rx="4"/><rect x="560" y="101" width="190" height="38" rx="4"/><rect x="560" y="149" width="190" height="38" rx="4"/><path d="M160 92H280" marker-end="url(#te)"/><path d="M470 75L560 24" marker-end="url(#te)"/><path d="M470 85L560 72" marker-end="url(#te)"/><path d="M470 100L560 120" marker-end="url(#te)"/><path d="M470 112L560 168" marker-end="url(#te)"/></g>
+<g font-size="12" text-anchor="middle"><text x="85" y="97">test program</text><text x="220" y="85">HTTP</text><text x="375" y="87" font-weight="700">real server, child process</text><text x="375" y="106">random free port</text><text x="655" y="29">database intrusion_test_&lt;random&gt;</text><text x="655" y="77">temporary uploads folder</text><text x="655" y="125">fake mail (SMTP) server</text><text x="655" y="173">fake Apps Script</text></g>
+</svg>
+<figcaption>Figure 16. What a server test talks to.</figcaption>
+</figure>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>server/test/harness.js</code> starts the actual server as a separate process with a hand-built set of settings and <em>no</em> <code>.env</code> file. It refuses any database name without the test prefix, and drops only such databases afterwards.</p>
+{{code:server/test/harness.js:56-65}}
+<p>Run with <code>npm test</code> in <code>server/</code> (needs the local MongoDB) and in <code>client/</code>. Result when this document was written: <strong>server 18 of 18 passed, client 16 of 16 passed.</strong></p>
+<table class="small">
+<thead><tr><th>Group</th><th>Tests</th><th>What is verified</th></tr></thead>
+<tbody>
+<tr><td><code>mailer.test.js</code> (no database)</td><td>1</td><td>Subject and dashboard link correct; password not in the message.</td></tr>
+<tr><td><code>alerts.test.js</code></td><td>8</td><td>One email in either arrival order; lost event still emails; boot/manual never email; mail login rejected: Google asked to email and password not logged; not configured: Google emails; a second alarm inside the minimum gap is limited, even after a restart; daily cap.</td></tr>
+<tr><td><code>arm.test.js</code></td><td>9</td><td>Login required (device key not enough); bad input 400/415; default armed; reply carries the wish; reset returns to armed; reset must be true/false; offline disarm 409 while arm allowed; 15 s online window; the simulator follows the button.</td></tr>
+<tr><td><code>merge.test.js</code></td><td>8</td><td>Both arrival orders, crossed messages, stale message cannot erase a photo, duplicates collapse, ordering, reconnect refetch, events and photos kept distinct.</td></tr>
+<tr><td><code>alarmControl.test.js</code></td><td>8</td><td>No button for the camera; labels and notes for armed, waiting (both directions), disarmed, beam not detected, alarm, offline.</td></tr>
+</tbody>
+</table>
+<p><strong>Not covered by automated tests:</strong> the firmware, the visual page, login limits, the photo file route, most device input validation, timeline paging, Socket.IO delivery and the offline watcher. Real Gmail and Google are never contacted.</p>
+<p>Two helper scripts support manual checks: <code>npm run test-email</code> sends one real mail; <code>npm run watch -- &lt;USERNAME&gt;</code> prints the live messages.</p>
+</div>
+</section>
+
+<section class="chapter" id="s11">
+<h2>11. File-by-file map</h2>
+<p>A <dfn>repository</dfn> is the project folder tracked by git.</p>
+<table class="small">
+<thead><tr><th>File or folder</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>CLAUDE.md</code>, <code>README.md</code></td><td>Project notes (design, status, roadmap) and setup instructions</td></tr>
+<tr><td><code>.gitignore</code>, <code>.gitattributes</code></td><td>Keeps secrets, photos and built files out of git; line-ending handling</td></tr>
+<tr><td colspan="2"><strong>firmware/</strong></td></tr>
+<tr><td><code>laser_alarm_wifi/laser_alarm_wifi.ino</code></td><td>S3 program</td></tr>
+<tr><td><code>esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino</code></td><td>Camera program</td></tr>
+<tr><td><code>*/secrets.example.h</code></td><td>Templates for the private <code>secrets.h</code></td></tr>
+<tr><td colspan="2"><strong>server/</strong></td></tr>
+<tr><td><code>package.json</code>, <code>.env.example</code></td><td>Commands and libraries; settings template</td></tr>
+<tr><td><code>src/index.js</code></td><td>Start-up: folder, database, live channel, watcher, listen</td></tr>
+<tr><td><code>src/app.js</code></td><td>Assembles routes, serves the dashboard, handles errors</td></tr>
+<tr><td><code>src/config.js</code></td><td>Reads and checks settings</td></tr>
+<tr><td><code>src/realtime.js</code></td><td>Socket.IO with cookie check</td></tr>
+<tr><td><code>src/auth/password.js</code></td><td>scrypt hashing and checking</td></tr>
+<tr><td><code>src/middleware/</code></td><td><code>deviceAuth.js</code> (board key), <code>rateLimit.js</code>, <code>requireUser.js</code> (cookie)</td></tr>
+<tr><td><code>src/models/</code></td><td>Event, Photo, Device, User; <code>index.js</code> gathers them</td></tr>
+<tr><td><code>src/routes/</code></td><td><code>device.js</code> (boards), <code>auth.js</code> (login), <code>dashboard.js</code> (reading, arm/disarm, photos)</td></tr>
+<tr><td><code>src/services/alerts.js</code></td><td>Alarm rule, rate limit, email then Drive</td></tr>
+<tr><td><code>src/services/mailer.js</code>, <code>driveForward.js</code></td><td>Send the email; forward to Apps Script</td></tr>
+<tr><td><code>src/services/presence.js</code>, <code>deviceStatus.js</code></td><td>Online rules; publish status and watch for silence</td></tr>
+<tr><td><code>src/services/shapes.js</code>, <code>lanUrls.js</code></td><td>One data shape for REST and live; list the laptop's addresses</td></tr>
+<tr><td><code>scripts/</code></td><td><code>create-admin.js</code>, <code>prompt.js</code> (hidden typing), <code>test-email.js</code>, <code>watch-live.js</code></td></tr>
+<tr><td><code>test/</code></td><td><code>harness.js</code> and the three test files</td></tr>
+<tr><td><code>uploads/</code> (not in git)</td><td>Photos</td></tr>
+<tr><td colspan="2"><strong>client/</strong></td></tr>
+<tr><td><code>index.html</code>, <code>vite.config.js</code></td><td>Page shell; build and development settings</td></tr>
+<tr><td><code>components.json</code>, <code>jsconfig.json</code>, <code>.oxlintrc.json</code></td><td>shadcn settings, import shortcut, code checker</td></tr>
+<tr><td><code>src/main.jsx</code>, <code>App.jsx</code></td><td>Start React; show login or dashboard</td></tr>
+<tr><td><code>src/components/</code></td><td><code>Login</code>, <code>Dashboard</code> (data and live updates), <code>DeviceCard</code>, <code>Timeline</code> (rows, thumbnails, enlarged view); <code>ui/</code> shared parts</td></tr>
+<tr><td><code>src/lib/</code></td><td><code>api.js</code> (requests), <code>useLive.js</code> (socket), <code>merge.js</code>, <code>alarmControl.js</code>, <code>utils.js</code>, and two test files</td></tr>
+<tr><td><code>src/index.css</code>, <code>public/</code></td><td>Theme; browser icon</td></tr>
+<tr><td><code>dist/</code> (not in git)</td><td>Built dashboard</td></tr>
+<tr><td colspan="2"><strong>Other</strong></td></tr>
+<tr><td><code>scripts/simulate-device.js</code></td><td>Fake boards</td></tr>
+<tr><td><code>docs/</code></td><td>This document: <code>parts/</code>, <code>style.css</code>, <code>diagrams.js</code>, <code>build.js</code></td></tr>
+</tbody>
+</table>
+</section>

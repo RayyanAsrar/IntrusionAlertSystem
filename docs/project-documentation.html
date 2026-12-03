@@ -1,0 +1,1803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Multi-Zone Intrusion &amp; Hazard Alert System: Project Documentation</title>
+<style>
+/* Black on white, readable, print friendly. Inlined into the HTML by build.js so the output is one file. */
+@page {
+  size: A4;
+  margin: 15mm 15mm 17mm;
+  @bottom-center { content: counter(page); font: 9pt "Segoe UI", Arial, sans-serif; color: #000; }
+}
+@page :first { @bottom-center { content: ""; } }
+
+* { box-sizing: border-box; }
+html { background: #fff; color: #000; }
+body { margin: 0 auto; max-width: 820px; padding: 24px; font: 11pt/1.55 "Segoe UI", Calibri, Arial, sans-serif; }
+
+h1, h2, h3, h4 { line-height: 1.25; break-after: avoid; }
+h1 { font-size: 24pt; margin: 0 0 8pt; }
+h2 { font-size: 17pt; margin: 34pt 0 10pt; padding-bottom: 5pt; border-bottom: 2pt solid #000; }
+h3 { font-size: 13pt; margin: 20pt 0 6pt; }
+h4 { font-size: 11pt; margin: 14pt 0 4pt; }
+p, ul, ol { margin: 0 0 8pt; }
+p, li { orphans: 3; widows: 3; }
+li { margin-bottom: 3pt; }
+a { color: #000; }
+
+dfn { font-style: normal; font-weight: 700; border-bottom: 1pt dotted #000; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+
+figure { margin: 12pt 0; break-inside: avoid; }
+figcaption { font-size: 9.5pt; margin-top: 5pt; text-align: center; }
+svg { display: block; width: 100%; height: auto; max-height: 232mm; }
+svg text { font-family: "Segoe UI", Arial, sans-serif; fill: #000; }
+
+pre { margin: 6pt 0 10pt; padding: 8pt 10pt; border: 0.75pt solid #777; background: #f6f6f6; font: 8.6pt/1.45 Consolas, "Courier New", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+pre code { font-size: inherit; }
+.excerpt { margin: 8pt 0 12pt; break-inside: avoid; }
+.excerpt .src { font-size: 9pt; font-weight: 600; }
+.excerpt pre { margin: 2pt 0 0; }
+
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; font-size: 9.8pt; }
+th, td { border: 0.75pt solid #777; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+th { background: #ececec; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+
+/* The two layers every topic gets. */
+.plain, .tech, .note { margin: 8pt 0 10pt; padding: 7pt 11pt 1pt; }
+.plain { border-left: 4pt solid #000; }
+.tech { border-left: 4pt double #000; }
+.note { border: 1pt solid #000; break-inside: avoid; }
+.label { display: block; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3pt; break-after: avoid; }
+
+.tag { display: inline-block; font-size: 7.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 4pt; border: 0.75pt solid #000; border-radius: 3pt; white-space: nowrap; vertical-align: 1pt; }
+.tag.inf { border-style: dashed; }
+.tag.alt { border-style: dotted; }
+
+.cover { min-height: 235mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.cover .sub { font-size: 13pt; }
+.cover .fill { margin-top: 36pt; line-height: 2.4; }
+.toc { break-before: page; }
+.toc ol { list-style: none; padding: 0; }
+.toc > ol > li { margin-top: 3pt; font-weight: 600; break-inside: avoid; }
+.toc ol ol { padding-left: 18pt; font-weight: 400; font-size: 10pt; }
+.toc ol ol li { margin: 0; line-height: 1.38; }
+.toc a { text-decoration: none; }
+.pending { font-weight: 400; font-style: italic; }
+section.chapter:first-of-type, section.newpage { break-before: page; }
+section.chapter:first-of-type > h2:first-child, section.newpage > h2:first-child { margin-top: 0; }
+.small { font-size: 9.2pt; }
+.sheet { font-size: 9.4pt; line-height: 1.38; }
+.sheet h3 { margin: 7pt 0 2pt; font-size: 10.5pt; }
+.sheet p, .sheet ol, .sheet ul { margin-bottom: 3pt; }
+.sheet li { margin-bottom: 0; }
+
+@media screen {
+  .cover { min-height: 70vh; }
+  section.chapter, .toc { margin-top: 48px; }
+}
+@media print {
+  body { max-width: none; padding: 0; font-size: 10pt; line-height: 1.45; }
+  h2 { margin-top: 22pt; }
+  h3 { margin-top: 13pt; }
+}
+
+</style>
+</head>
+<body>
+<header class="cover">
+  <h1>Smart Multi-Zone Intrusion &amp; Hazard Alert System</h1>
+  <p class="sub">Project documentation: first-semester university project</p>
+  <p class="fill">Group members: ______________________________<br>Course: ______________________________<br>Teacher: ______________________________<br>Date: ______________________________</p>
+</header>
+<nav class="toc">
+<h2>Contents</h2>
+<ol>
+<li><a href="#s1">1. Project overview</a><ol><li><a href="#s1-problem">1.1 The problem and the idea</a></li><li><a href="#s1-users">1.2 Who uses it</a></li><li><a href="#s1-does">1.3 What the system does</a></li><li><a href="#s1-architecture">1.4 Architecture</a></li><li><a href="#s1-local">1.5 "Local", and what still leaves the house</a></li><li><a href="#s1-off">1.6 What happens if the laptop is off</a></li><li><a href="#s1-status">1.7 Status at a glance</a></li></ol></li>
+<li><a href="#s2">2. Technology choices</a><ol><li><a href="#s2-node">2.1 Node.js and npm</a></li><li><a href="#s2-express">2.2 Express</a></li><li><a href="#s2-mongo">2.3 MongoDB with Mongoose</a></li><li><a href="#s2-react">2.4 React with Vite, and serving everything on one port</a></li><li><a href="#s2-tailwind">2.5 Tailwind CSS and shadcn/ui</a></li><li><a href="#s2-socket">2.6 Socket.IO and WebSockets, compared with polling</a></li><li><a href="#s2-jwt">2.7 Login: a JWT in an httpOnly cookie</a></li><li><a href="#s2-scrypt">2.8 Password hashing with scrypt</a></li><li><a href="#s2-mail">2.9 Nodemailer (email)</a></li><li><a href="#s2-drive">2.10 Google Apps Script and Drive</a></li><li><a href="#s2-http">2.11 Plain HTTP on the home network, and its limits</a></li><li><a href="#s2-fw">2.12 Arduino tools for the boards</a></li></ol></li>
+<li><a href="#s3">3. The four phases</a><ol><li><a href="#s3-p1">3.1 Phase 1: the server</a></li><li><a href="#s3-p2">3.2 Phase 2: the real boards report to the server</a></li><li><a href="#s3-p3">3.3 Phase 3: the dashboard behind a login</a></li><li><a href="#s3-p4">3.4 Phase 4: our own email, and arm/disarm</a></li><li><a href="#s3-net">3.5 A recurring problem: the laptop's address changes</a></li></ol></li>
+<li><a href="#s4">4. Data model and API reference</a><ol><li><a href="#s4-model">4.1 The four record types</a></li><li><a href="#s4-rules">4.2 API rules</a></li><li><a href="#s4-device">4.3 Endpoints for the boards</a></li><li><a href="#s4-dash">4.4 Endpoints for login and the dashboard</a></li><li><a href="#s4-socket">4.5 Live messages (Socket.IO)</a></li><li><a href="#s4-cam">4.6 The camera's own mini web server (port 80)</a></li></ol></li>
+<li><a href="#s5">5. Key workflows</a><ol><li><a href="#s5-trip">5.1 A laser trip, from broken beam to your inbox</a></li><li><a href="#s5-photo">5.2 How a photo travels from the camera to the dashboard</a></li><li><a href="#s5-login">5.3 Opening the dashboard and staying up to date</a></li><li><a href="#s5-online">5.4 Knowing whether a device is online</a></li></ol></li>
+<li><a href="#s6">6. Event and photo pairing</a></li>
+<li><a href="#s7">7. The email alert pipeline</a><ol><li><a href="#s7-limits">7.1 Limits worth knowing</a></li></ol></li>
+<li><a href="#s8">8. Arm and disarm in depth</a><ol><li><a href="#s8-pull">8.1 Why the board asks, instead of the server telling</a></li><li><a href="#s8-two">8.2 Two different facts: desired and reported</a></li><li><a href="#s8-states">8.3 The states of the tripwire</a></li><li><a href="#s8-reset">8.4 The reset flag: what happens after a reboot</a></li><li><a href="#s8-safe">8.5 Safe defaults</a></li><li><a href="#s8-cores">8.6 Two processor cores</a></li><li><a href="#s8-button">8.7 What the button shows</a></li></ol></li>
+<li><a href="#s9">9. Firmware code walkthrough</a><ol><li><a href="#s9-secrets">9.1 Why secrets.h exists</a></li><li><a href="#s9-s3">9.2 laser_alarm_wifi.ino (ESP32-S3)</a></li><li><a href="#s9-cam">9.3 esp32cam_wifi_trigger.ino (ESP32-CAM)</a></li></ol></li>
+<li><a href="#s10">10. Simulator and testing</a><ol><li><a href="#s10-why">10.1 Why we built a fake device</a></li><li><a href="#s10-output">10.2 Example output</a></li><li><a href="#s10-auto">10.3 Automated tests</a></li></ol></li>
+<li><a href="#s11">11. File-by-file map</a></li>
+<li><a href="#s12">12. Security design</a><ol><li><a href="#s12-prot">12.1 What is protected</a></li><li><a href="#s12-photo">12.2 The photo route, and why uploads/ is never public</a></li><li><a href="#s12-secrets">12.3 Secrets handling</a></li><li><a href="#s12-limits">12.4 Known limits: what is not protected</a></li></ol></li>
+<li><a href="#s13">13. Install, configure and run</a><ol><li><a href="#s13-need">13.1 What you need</a></li><li><a href="#s13-server">13.2 Server</a></li><li><a href="#s13-run">13.3 Dashboard, and start</a></li><li><a href="#s13-fw">13.4 Firewall</a></li><li><a href="#s13-boards">13.5 Boards</a></li><li><a href="#s13-trouble">13.6 Troubleshooting</a></li></ol></li>
+<li><a href="#s14">14. Status and limitations</a><ol><li><a href="#s14-verified">14.1 What has been verified, and by what evidence</a></li><li><a href="#s14-lim">14.2 Limitations</a></li><li><a href="#s14-next">14.3 What comes next</a></li></ol></li>
+<li><a href="#s15">15. Questions a teacher might ask</a></li>
+<li><a href="#s16">16. Glossary</a></li>
+<li><a href="#s17">17. Presentation cheat sheet</a></li>
+</ol>
+</nav>
+<section class="chapter" id="s1">
+<h2>1. Project overview</h2>
+
+<div class="note">
+<span class="label">How to read this document</span>
+<p>Every topic comes in two layers. <strong>In plain words</strong> (solid bar on the left) assumes no knowledge of programming. <strong>Technical detail</strong> (double bar) uses exact terms, file names and short pieces of the real code. A term printed like <dfn>this</dfn> is being defined, and all terms are collected in the glossary (section 16). You can read only the plain layer and still understand the whole system.</p>
+</div>
+
+<h3 id="s1-problem">1.1 The problem and the idea</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A simple alarm makes noise, but afterwards you do not know <em>what</em> set it off, and if you are not close enough to hear it you learn nothing at all. This project adds a memory and a messenger to the noise. When someone walks through a laser beam, a buzzer sounds, a camera takes a picture, the event is written into a logbook, the picture is shown on a private web page, and an email is sent.</p>
+<p>Think of it as a doorman with three skills: he shouts (buzzer), takes a photo (camera), and writes it all in a notebook that only you can open (server and dashboard), then sends you a note (email).</p>
+</div>
+
+<h3 id="s1-users">1.2 Who uses it</h3>
+<p>One person: the householder, who is also the only <dfn>administrator</dfn> (the account allowed to see and control the system). They use a web page on a phone or laptop connected to the same home WiFi to see whether the devices are alive, look at past events and photos, and switch the tripwire off (<dfn>disarm</dfn>) or on (<dfn>arm</dfn>).</p>
+
+<h3 id="s1-does">1.3 What the system does</h3>
+<table>
+<thead><tr><th>Part</th><th>Plain description</th><th>Job in the system</th></tr></thead>
+<tbody>
+<tr><td><strong>ESP32-S3</strong> board</td><td>A very small, cheap computer on a circuit board (a <dfn>microcontroller</dfn>).</td><td>Watches the laser beam with a light sensor, sounds the buzzer, asks the camera for a photo, reports to the server.</td></tr>
+<tr><td><strong>ESP32-CAM</strong> board</td><td>A second small computer with a camera attached.</td><td>Waits to be asked, takes a photo, sends it to the server.</td></tr>
+<tr><td><strong>Server</strong></td><td>A program running on the laptop that waits for messages and answers them.</td><td>Receives events and photos, stores them, matches them together, sends alerts, serves the web page.</td></tr>
+<tr><td><strong>Database</strong> (MongoDB)</td><td>An organised electronic filing cabinet.</td><td>Keeps the records of events, photos, devices and the user.</td></tr>
+<tr><td><strong>Dashboard</strong> (React)</td><td>The web page you look at.</td><td>Shows device status and a timeline of events with photos, updating by itself; has the Arm/Disarm button.</td></tr>
+<tr><td><strong>Google Drive</strong> (through Google Apps Script)</td><td>Google's online file storage, reached through a small script hosted by Google.</td><td>Optional second copy of each photo; backup way to send the email.</td></tr>
+<tr><td><strong>Email</strong> (Gmail)</td><td>An ordinary email with the photo attached.</td><td>Tells the householder that an alarm happened.</td></tr>
+</tbody>
+</table>
+<p>The software that runs <em>on</em> a microcontroller is called <dfn>firmware</dfn>. A single firmware program in the Arduino tool is called a <dfn>sketch</dfn>. This project has two sketches, one per board.</p>
+<p>Although the project is named "multi-zone intrusion and hazard", today it has <strong>one zone with one sensor, the laser tripwire</strong>. A door switch, motion sensor, flame sensor and small display are planned (Phase 5) and not built. The server already accepts their sensor names (<code>reed</code>, <code>pir</code>, <code>flame</code>), but no firmware sends them.</p>
+
+<h3 id="s1-architecture">1.4 Architecture</h3>
+<p><dfn>Architecture</dfn> means which parts exist and who talks to whom. The boards, the laptop and your phone are joined by the home <dfn>WiFi</dfn> network, also called the <dfn>LAN</dfn> (local area network). An <dfn>IP address</dfn> is a device's number on that network, and a <dfn>port</dfn> is a numbered door on a device that a particular program listens at. This server listens at port 5000. <dfn>HTTP</dfn> is the request-and-reply language of the web: one side sends a <em>request</em> ("here is a photo"), the other sends a <em>response</em> ("received").</p>
+
+<figure>
+<svg viewBox="0 0 760 700" role="img" aria-label="Architecture diagram" style="max-width:80%;margin:0 auto">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000">
+  <rect x="6" y="6" width="748" height="556" rx="10" stroke-dasharray="7 5"/>
+  <rect x="30" y="52" width="260" height="120" rx="8" stroke-width="2"/>
+  <rect x="470" y="52" width="260" height="120" rx="8" stroke-width="2"/>
+  <rect x="150" y="262" width="460" height="172" rx="8" stroke-width="2"/>
+  <rect x="170" y="344" width="200" height="72" rx="6"/>
+  <rect x="390" y="344" width="200" height="72" rx="6"/>
+  <rect x="190" y="488" width="380" height="60" rx="8" stroke-width="2"/>
+  <rect x="70" y="620" width="270" height="68" rx="8" stroke-width="2"/>
+  <rect x="420" y="620" width="270" height="68" rx="8" stroke-width="2"/>
+</g>
+<g stroke="#000" stroke-width="1.5" fill="none">
+  <path d="M290 92H470" marker-end="url(#a1)"/>
+  <path d="M170 172V262" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <path d="M590 172V262" marker-end="url(#a1)"/>
+  <path d="M380 434V488" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <path d="M170 434V620" marker-end="url(#a1)"/>
+  <path d="M590 434V620" marker-end="url(#a1)"/>
+</g>
+<g font-size="13" text-anchor="middle">
+  <text x="380" y="28" font-weight="700">HOME WiFi (LAN): plain HTTP</text>
+  <text x="160" y="76" font-weight="700" font-size="15">ESP32-S3</text>
+  <text x="160" y="98">laser + light sensor + buzzer</text>
+  <text x="160" y="120">laser_alarm_wifi.ino</text>
+  <text x="160" y="150" font-size="12">decides "beam broken"</text>
+  <text x="600" y="76" font-weight="700" font-size="15">ESP32-CAM</text>
+  <text x="600" y="98">camera</text>
+  <text x="600" y="120">esp32cam_wifi_trigger.ino</text>
+  <text x="600" y="150" font-size="12">takes the photo, then uploads it</text>
+  <text x="380" y="84" font-size="12">GET /trigger?key=&#8230;</text>
+  <text x="380" y="110" font-size="12">"take a photo" (direct)</text>
+  <text x="380" y="288" font-weight="700" font-size="15">LAPTOP: Node.js + Express server, port 5000</text>
+  <text x="380" y="310" font-size="12">receives, stores, pairs, alerts, and serves the dashboard</text>
+  <text x="380" y="330" font-size="12">Socket.IO pushes live updates</text>
+  <text x="270" y="374" font-weight="700">MongoDB</text>
+  <text x="270" y="396" font-size="12">events, photos, devices, users</text>
+  <text x="490" y="374" font-weight="700">server/uploads/</text>
+  <text x="490" y="396" font-size="12">JPEG files, never public</text>
+  <text x="380" y="512" font-weight="700">Browser on phone or laptop</text>
+  <text x="380" y="534" font-size="12">React dashboard (login required)</text>
+  <text x="205" y="661" font-weight="700" font-size="14">Google Apps Script &#8594; Drive</text>
+  <text x="205" y="679" font-size="12">copy of photo; backup email</text>
+  <text x="555" y="661" font-weight="700" font-size="14">Gmail (SMTP) &#8594; inbox</text>
+  <text x="555" y="679" font-size="12">alert email with photo</text>
+  <text x="380" y="594" font-weight="700">INTERNET (encrypted)</text>
+</g>
+<g font-size="12">
+  <text x="180" y="205">POST /api/events</text>
+  <text x="180" y="223">POST /api/heartbeat (every 3 s)</text>
+  <text x="180" y="241">reply: armed / disarmed</text>
+  <text x="580" y="205" text-anchor="end">POST /api/photos (JPEG)</text>
+  <text x="580" y="223" text-anchor="end">POST /api/heartbeat (30 s)</text>
+  <text x="392" y="458">HTTP requests</text>
+  <text x="392" y="475">+ Socket.IO</text>
+  <text x="160" y="585" text-anchor="end">HTTPS</text>
+  <text x="600" y="585">SMTP over TLS</text>
+</g>
+</svg>
+<figcaption>Figure 1. The whole system. Everything inside the dashed box is on the home network.</figcaption>
+</figure>
+
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li>The trigger from the S3 to the camera is <strong>direct</strong>: <code>GET http://espcam.local/trigger?key=…</code>. The server is not in that path. <code>espcam.local</code> is found with <dfn>mDNS</dfn> (a way for devices on a LAN to find each other by name instead of IP address); a fixed address can be set instead with <code>CAM_IP_MANUAL</code> in <code>secrets.h</code>.</li>
+<li>Both boards send to the server's IP address, <code>SERVER_HOST</code>, which is written into each board's firmware.</li>
+<li>The arrows to Google leave the home network. Both are optional and are switched on by values in <code>server/.env</code>, the server's private settings file.</li>
+</ul>
+</div>
+
+<h3 id="s1-local">1.5 "Local", and what still leaves the house</h3>
+<p>The server, database, photo files and dashboard all run on the laptop. There is no rented cloud server. The project notes describe it as "no cloud", but that is true only of the core system: <strong>when email or the Drive copy is switched on, photos are sent to Google's services.</strong></p>
+
+<h3 id="s1-off">1.6 What happens if the laptop is off</h3>
+<table>
+<thead><tr><th>Function</th><th>Laptop or server off (home WiFi still up)</th></tr></thead>
+<tbody>
+<tr><td>Beam detection and buzzer</td><td>Works. It runs entirely on the S3.</td></tr>
+<tr><td>S3 asking the camera for a photo</td><td>Works. The request goes board to board.</td></tr>
+<tr><td>Saving the photo</td><td><strong>Does not work.</strong> The camera uploads only to the server and keeps no copy, so that photo is lost.</td></tr>
+<tr><td>Event log, dashboard, email, Drive copy</td><td>Do not work. Nothing is queued to be sent later.</td></tr>
+</tbody>
+</table>
+<p>If the laptop itself is providing the WiFi (a Windows hotspot), turning it off also removes the network, so the camera cannot be triggered either.</p>
+
+<h3 id="s1-status">1.7 Status at a glance</h3>
+<table>
+<thead><tr><th>Phase</th><th>Content</th><th>Status according to the project notes and git history</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Server, database, device endpoints, simulator</td><td>Built.</td></tr>
+<tr><td>2</td><td>Boards send photos, events and heartbeats to the server</td><td>Built and verified on the real boards.</td></tr>
+<tr><td>3</td><td>Login-protected live dashboard</td><td>Built; checked with real boards and a phone.</td></tr>
+<tr><td>4</td><td>Server-sent email and arm/disarm</td><td>Built. Server logic and button rules pass automated tests. The project owner confirms that the new S3 firmware was uploaded and worked, and that a real alarm email arrived. The notes and git history do not yet record this.</td></tr>
+<tr><td>5</td><td>Door, motion, flame sensors, OLED display</td><td>Not started.</td></tr>
+</tbody>
+</table>
+<p>Details and limitations are in section 14. (<dfn>Git</dfn> is the tool that records every saved version of the project; each saved version is a <dfn>commit</dfn>.)</p>
+</section>
+
+<section class="chapter" id="s2">
+<h2>2. Technology choices, and why</h2>
+<p>Each choice is explained in plain words, then technically. To stay honest about where the reasons come from, they are marked:</p>
+<table>
+<tbody>
+<tr><td><span class="tag">Recorded</span></td><td>The reason or alternative is written in the project notes, code comments or git history.</td></tr>
+<tr><td><span class="tag inf">Our reading</span></td><td>A reason that follows from how the code works, but is not written down in the project.</td></tr>
+<tr><td><span class="tag alt">Possible alternative</span></td><td>An option that exists for this job. The project does <em>not</em> record that it was evaluated.</td></tr>
+</tbody>
+</table>
+<p>The overall set (MongoDB, Express, React, Node.js) is known as the <dfn>MERN stack</dfn>; a <dfn>stack</dfn> is the collection of technologies a system is built from. <span class="tag">Recorded</span> The project notes state that the developer was already comfortable with the MERN stack and new to hardware. <span class="tag inf">Our reading</span> Using familiar web tools left more effort for the hardware.</p>
+<p>A few words used throughout: the <dfn>server</dfn> (or <dfn>back end</dfn>) is the program that answers requests. The <dfn>client</dfn> (or <dfn>front end</dfn>) is the program that makes them, here the web page in your browser. A <dfn>library</dfn> or <dfn>package</dfn> is ready-made code written by others that a project reuses.</p>
+
+<h3 id="s2-node">2.1 Node.js and npm</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>JavaScript</dfn> is the programming language that web pages use. <dfn>Node.js</dfn> is an engine that runs JavaScript outside the browser, so the server can be written in the same language as the web page. <dfn>npm</dfn> is its app store for code: it downloads the libraries the project needs and runs the project's commands.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The server and client use <dfn>ES modules</dfn> (<code>"type": "module"</code>, the modern <code>import</code>/<code>export</code> syntax). Each folder has a <code>package.json</code> listing dependencies and named commands, and a <code>package-lock.json</code> pinning exact versions. The server relies on Node's built-in <code>--env-file</code> (loads <code>server/.env</code>), <code>--watch</code> (restart on change) and <code>node --test</code> (test runner), so no extra packages are needed for these.</p>
+<div class="excerpt"><div class="src">server/package.json (lines 6&ndash;14)</div><pre><code>"scripts": {
+  "dev": "node --watch --env-file=.env src/index.js",
+  "start": "node --env-file=.env src/index.js",
+  "create-admin": "node --env-file=.env scripts/create-admin.js",
+  "watch": "node --env-file=.env scripts/watch-live.js",
+  "sim": "node --env-file=.env ../scripts/simulate-device.js",
+  "test-email": "node --env-file=.env scripts/test-email.js",
+  "test": "node --test --test-force-exit test/"
+},</code></pre></div>
+<p><span class="tag inf">Our reading</span> One language across server, dashboard and simulator. <span class="tag">Recorded</span> Use <code>npm start</code>, not <code>npm run dev</code>, while boards are running, because watch mode restarts the server and can drop an upload.</p>
+<p><span class="tag alt">Possible alternative</span> Python (Flask or FastAPI).</p>
+</div>
+
+<h3 id="s2-express">2.2 Express</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Express</dfn> is a small framework for writing web servers. Think of a reception desk: each kind of visitor has a window (a <dfn>route</dfn>, such as "photos go here"), and before reaching it they pass checks at the door: do you have a pass, are you coming too often, is your parcel too big.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Version 5. The routes form an <dfn>API</dfn> (application programming interface: the list of requests a program accepts). A single address such as <code>POST /api/photos</code> is an <dfn>endpoint</dfn>; <code>GET</code> asks for something, <code>POST</code> sends something new, <code>PUT</code> changes something. The checks are <dfn>middleware</dfn>: functions that run in order before the route's own code. Device routes use a rate limit, then the key check, then body parsing.</p>
+<div class="excerpt"><div class="src">server/src/routes/device.js (lines 18&ndash;20)</div><pre><code>// Applied per route, not router.use(): this router is mounted at /api, and a router-level guard would also demand the
+// device key from every dashboard route. Order matters: rate-limit first (cheap), then auth, then parse the body.
+const deviceGuard = [deviceLimiter, deviceAuth];</code></pre></div>
+<p><span class="tag alt">Possible alternative</span> Fastify, or Node's bare <code>http</code> module with all checks written by hand.</p>
+</div>
+
+<h3 id="s2-mongo">2.3 MongoDB with Mongoose</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A <dfn>database</dfn> keeps information safely so it survives restarts. <dfn>MongoDB</dfn> stores each record as a <dfn>document</dfn>, like a filled-in form, and keeps forms of one kind in a <dfn>collection</dfn>, like a labelled drawer. <dfn>Mongoose</dfn> is a library that defines what a valid form looks like, so nonsense is rejected.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>MongoDB Community runs locally on <code>127.0.0.1:27017</code> (<code>127.0.0.1</code> always means "this same computer"). Mongoose supplies a <dfn>schema</dfn> per collection (fields, types, allowed values) and <dfn>indexes</dfn> (like a book's index, to find records quickly). The project depends on MongoDB's <code>findOneAndUpdate</code>, which finds and changes one record in a single indivisible (<dfn>atomic</dfn>) step; section 6 shows why that matters for matching photos to events. The photo files themselves are not in the database: only their file names are.</p>
+<p><span class="tag">Recorded</span> Part of the familiar MERN stack, run locally. <span class="tag inf">Our reading</span> The alarm-email rate limit is calculated from stored photo records, so restarting the server does not reset it.</p>
+<p><span class="tag alt">Possible alternative</span> A relational database such as SQLite or PostgreSQL (data in strict tables).</p>
+</div>
+
+<h3 id="s2-react">2.4 React with Vite, and serving everything on one port</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>React</dfn> is a library for building web pages out of reusable pieces (<dfn>components</dfn>), such as "device card" or "timeline row". When the data changes, React redraws only what is needed. <dfn>Vite</dfn> is the workshop tool: while developing, it shows changes instantly; when finished, it runs a <dfn>build</dfn>, which packs the source files into a few small files a browser can load. It is like writing a recipe with notes and drawings, then printing a clean, compact copy for the kitchen.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="Build step and one port serving">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="1.5">
+  <rect x="10" y="44" width="160" height="70" rx="6"/>
+  <rect x="300" y="44" width="160" height="70" rx="6"/>
+  <rect x="590" y="30" width="160" height="98" rx="6" stroke-width="2.5"/>
+  <rect x="10" y="212" width="160" height="70" rx="6" stroke-dasharray="6 4"/>
+  <rect x="300" y="212" width="160" height="70" rx="6" stroke-dasharray="6 4"/>
+  <rect x="590" y="212" width="160" height="70" rx="6" stroke-dasharray="6 4"/>
+  <path d="M170 79H300" marker-end="url(#a2)"/>
+  <path d="M460 79H590" marker-end="url(#a2)"/>
+  <path d="M170 247H300" marker-end="url(#a2)"/>
+  <path d="M460 247H590" marker-end="url(#a2)"/>
+</g>
+<g font-size="12.5" text-anchor="middle">
+  <text x="10" y="20" font-weight="700" text-anchor="start">Normal use (one program, one port)</text>
+  <text x="90" y="72" font-weight="700">client/src/</text><text x="90" y="92">source code</text>
+  <text x="235" y="69">npm run build</text><text x="235" y="97" font-size="11">(Vite)</text>
+  <text x="380" y="72" font-weight="700">client/dist/</text><text x="380" y="92">finished files</text>
+  <text x="525" y="69">served by</text><text x="525" y="97" font-size="11">express.static</text>
+  <text x="670" y="56" font-weight="700">Express :5000</text><text x="670" y="76">dashboard</text><text x="670" y="94">+ /api</text><text x="670" y="112">+ /socket.io</text>
+  <text x="10" y="188" font-weight="700" text-anchor="start">While developing the dashboard (two programs)</text>
+  <text x="90" y="241" font-weight="700">Browser</text><text x="90" y="261">on the laptop</text>
+  <text x="235" y="237">localhost:5173</text>
+  <text x="380" y="241" font-weight="700">Vite dev server</text><text x="380" y="261">instant reload</text>
+  <text x="525" y="237">proxies /api,</text><text x="525" y="265">/socket.io</text>
+  <text x="670" y="241" font-weight="700">Express :5000</text><text x="670" y="261">API</text>
+</g>
+</svg>
+<figcaption>Figure 2. The build step, and the two ways of running the dashboard.</figcaption>
+</figure>
+
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>npm run build</code> in <code>client/</code> writes <code>client/dist</code>. If <code>client/dist/index.html</code> exists, Express serves that folder, so the page, API and live connection share one <dfn>origin</dfn> (same protocol, address and port). That means no <dfn>CORS</dfn> setup (the browser's rules for pages calling a different origin) and the login cookie just works. Files in <code>assets/</code> have a content-based code in their names, so browsers may keep them for a year; <code>index.html</code> is rechecked every time. A <dfn>SPA fallback</dfn> (single-page application: one HTML page that changes itself) returns <code>index.html</code> for page addresses, but never for <code>/api</code>, <code>/socket.io</code>, <code>/uploads</code> or file-like paths.</p>
+<div class="excerpt"><div class="src">server/src/app.js (lines 37&ndash;42)</div><pre><code>app.use((req, res, next) =&gt; {
+  const isPage = (req.method === 'GET' || req.method === 'HEAD') &amp;&amp;
+    !/^\/(api|socket\.io|uploads)(\/|$)/.test(req.path) &amp;&amp; !path.extname(req.path);
+  if (!isPage) return next();
+  res.set('Cache-Control', 'no-cache').sendFile(path.join(DIST, 'index.html'));
+});</code></pre></div>
+<p><code>client/dist</code> is not stored in git, and it must be rebuilt after any change in <code>client/</code>. During development Vite listens only on <code>127.0.0.1:5173</code> and <dfn>proxies</dfn> (forwards) API calls to port 5000.</p>
+<p><span class="tag">Recorded</span> "In production Express serves the built React app, so the whole thing is one port." <span class="tag alt">Possible alternatives</span> Plain HTML and JavaScript without a build step; Next.js; Vue.</p>
+</div>
+
+<h3 id="s2-tailwind">2.5 Tailwind CSS and shadcn/ui</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>CSS</dfn> is the language that sets colours, sizes and layout of web pages. <dfn>Tailwind</dfn> offers many small ready-made style labels you stick directly on page elements. <dfn>shadcn/ui</dfn> is a set of ready-designed parts (buttons, cards, pop-up windows) that are copied into your project, so you own and can edit them.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Tailwind version 4 runs as a Vite plugin. The copied components live in <code>client/src/components/ui/</code> (badge, button, card, dialog, input, label, skeleton); icons come from <code>lucide-react</code>. The theme in <code>client/src/index.css</code> is dark and neutral, with colour reserved for meaning.</p>
+<div class="excerpt"><div class="src">client/src/index.css (lines 6&ndash;6)</div><pre><code>/* Dark, neutral, near-black. Colour is reserved for meaning: --online (green), --alarm (red); offline is plain muted gray. */</code></pre></div>
+<p><span class="tag">Recorded</span> Dark neutral theme, <dfn>mobile-first</dfn> (designed for a phone screen first). <span class="tag inf">Our reading</span> Ready-made accessible parts without designing each from nothing. <span class="tag alt">Possible alternatives</span> Hand-written CSS, Bootstrap, Material UI.</p>
+</div>
+
+<h3 id="s2-socket">2.6 Socket.IO and WebSockets, compared with polling</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Polling</dfn> means asking again and again: "Anything new? Anything new?" A <dfn>WebSocket</dfn> is more like a phone call that stays open, so the server can speak the moment something happens. <dfn>Socket.IO</dfn> is a library that manages such open lines and redials automatically if they drop.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The server pushes three messages to the dashboard: <code>device:status</code>, <code>event:new</code> and <code>photo:new</code>. Socket.IO can start over ordinary HTTP requests and then upgrade to a WebSocket. A connection is accepted only with a valid login cookie. Because messages sent while disconnected are missed, the dashboard re-downloads the data on every reconnect.</p>
+<div class="excerpt"><div class="src">server/src/realtime.js (lines 23&ndash;28)</div><pre><code>io.use((socket, next) =&gt; {
+  const userId = userIdFromToken(readCookie(socket.handshake.headers.cookie, COOKIE_NAME));
+  if (!userId) return next(new Error('unauthorized'));
+  socket.data.userId = userId;
+  next();
+});</code></pre></div>
+<p>The project uses <strong>both</strong> techniques, each where it fits:</p>
+<table>
+<thead><tr><th>Link</th><th>Method</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Server → dashboard</td><td>Push (Socket.IO)</td><td><span class="tag inf">Our reading</span> New events should appear at once without the page asking repeatedly.</td></tr>
+<tr><td>S3 → server (to learn arm/disarm)</td><td>Polling every 3 s</td><td><span class="tag">Recorded</span> The server then never needs to know the board's address. Explained in section 8.</td></tr>
+</tbody>
+</table>
+<p><span class="tag alt">Possible alternatives</span> Dashboard polling every few seconds; Server-Sent Events (one-way push over HTTP).</p>
+</div>
+
+<h3 id="s2-jwt">2.7 Login: a JWT in an httpOnly cookie</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>After you type your password, the server hands your browser a stamped wristband that is valid for 7 days. The browser shows it automatically with each request. The stamp cannot be forged without the server's secret. A <dfn>cookie</dfn> is a small piece of data the browser stores for a website; a <dfn>JWT</dfn> (JSON Web Token) is the stamped wristband. (<dfn>JSON</dfn> is a simple text format for data, such as <code>{"type":"tripped"}</code>.)</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The token is signed with <code>JWT_SECRET</code> using <dfn>HS256</dfn> (a signature made with one shared secret). It holds the user's database id and an expiry, and is stored in a cookie named <code>session</code>.</p>
+<div class="excerpt"><div class="src">server/src/routes/auth.js (lines 22&ndash;24)</div><pre><code>// httpOnly: page scripts can't read it. SameSite=Strict: other sites can't make the browser send it.
+// Not `secure`: the LAN dashboard is plain HTTP, and a secure cookie would never be sent back.
+const cookieOptions = { httpOnly: true, sameSite: 'strict', path: '/', maxAge: SESSION_MS };</code></pre></div>
+<ul>
+<li><code>httpOnly</code>: scripts on the page cannot read the cookie, so injected script cannot steal it.</li>
+<li><code>SameSite=Strict</code>: other websites cannot make your browser send it. This defends against <dfn>CSRF</dfn> (cross-site request forgery: another site acting in your name).</li>
+<li>Not <code>Secure</code>: a Secure cookie is sent only over encrypted connections, and this LAN dashboard is plain HTTP.</li>
+</ul>
+<p>The server keeps no list of sessions. Logging out removes the cookie from the browser, but a token that had been copied would remain valid until it expires.</p>
+<p><span class="tag alt">Possible alternatives</span> Server-side sessions (can be cancelled, but need storage); a token kept in the page's <code>localStorage</code> (readable by any script on the page).</p>
+</div>
+
+<h3 id="s2-scrypt">2.8 Password hashing with scrypt</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The password is never stored. Instead the server stores a <dfn>hash</dfn>: a scrambled fingerprint that is easy to make from the password and practically impossible to turn back. At login the server fingerprints what you typed and compares. A random <dfn>salt</dfn> mixed in means that two equal passwords still get different fingerprints.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><dfn>scrypt</dfn> is a deliberately slow, memory-hungry hashing function, which makes mass guessing expensive. It is built into Node. A 16-byte random salt and a 64-byte result are stored as <code>scrypt$&lt;salt&gt;$&lt;hash&gt;</code>, and compared in constant time.</p>
+<div class="excerpt"><div class="src">server/src/auth/password.js (lines 9&ndash;13)</div><pre><code>export async function hashPassword(password) {
+  const salt = crypto.randomBytes(16);
+  const hash = await scrypt(password, salt, KEYLEN);
+  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
+}</code></pre></div>
+<p><span class="tag">Recorded</span> It ships with Node, so there is no native <code>bcrypt</code> package to compile on Windows. <span class="tag alt">Possible alternative</span> Argon2.</p>
+</div>
+
+<h3 id="s2-mail">2.9 Nodemailer (email)</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Nodemailer</dfn> is a library that lets the server send an email itself, like a mail program with no window. It signs in to Gmail with an <dfn>app password</dfn>: a special password for one program, which can be cancelled without changing your real one.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>It speaks <dfn>SMTP</dfn> (the standard protocol for sending mail) to Gmail on port 465, encrypted with <dfn>TLS</dfn> from the first byte. The message is plain text with the JPEG attached and a link to the dashboard. <dfn>JPEG</dfn> is the common compressed photo format. Settings come from <code>server/.env</code>; if they are blank, server email is simply off. Details are in section 7.</p>
+<p><span class="tag">Recorded</span> Telegram is blocked in the country where the project is used, while Google services work. <span class="tag alt">Possible alternatives</span> A paid email service; SMS; phone push notifications.</p>
+</div>
+
+<h3 id="s2-drive">2.10 Google Apps Script and Drive</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Google Apps Script</dfn> lets you host a small program inside Google's services. Ours is like a helper at Google: the server hands it a photo, it files a copy in Drive and, only when asked, sends an email.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The server posts JSON containing a secret key, the sensor name, a <code>notify</code> flag and the photo as <dfn>base64</dfn> (binary data written as text, about one third larger).</p>
+<div class="excerpt"><div class="src">server/src/services/driveForward.js (lines 26&ndash;33)</div><pre><code>const res = await fetch(config.APPS_SCRIPT_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ key: config.APPS_SCRIPT_SECRET, sensor, notify, image }),
+  // Apps Script runs the code, then answers with a redirect. Don't follow it; 200 or 302 means it ran.
+  redirect: 'manual',
+  signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
+});</code></pre></div>
+<p><code>notify</code> is true only when the server's own email did not go out. An HTTP status of 200 or 302 is recorded as <code>sent</code>; this shows the request was accepted, and does not by itself prove a file appeared in Drive. <strong>The script's own source code is not in this repository</strong>, so this document describes only what the server sends to it.</p>
+<p><span class="tag">Recorded</span> History: at first the camera itself uploaded base64 photos straight to the script. In Phase 2 the camera was changed to send only to the server, and the existing script was kept for the Drive copy.</p>
+</div>
+
+<h3 id="s2-http">2.11 Plain HTTP on the home network, and its limits</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>HTTPS</dfn> is HTTP inside a sealed envelope (<dfn>encryption</dfn>). Plain HTTP is a postcard: whoever handles it can read it. Inside this project's home network, messages travel as postcards.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><span class="tag">Recorded</span> Sending the camera's raw JPEG over plain HTTP on the LAN needs no TLS and no base64, and HTTPS is noted as a later phase. <span class="tag inf">Our reading</span> Setting up a trusted certificate for a private address that changes with the network would add considerable work.</p>
+<p><strong>What this means.</strong> Someone who has joined the WiFi and can capture its traffic could read the password at login, the session cookie, the device key, the camera's trigger key (which is part of the web address) and the photos. With those they could view photos, send fake events or disarm the tripwire. The design assumes a trusted home network protected by a strong WiFi password. Section 12 lists the protections and gaps in full.</p>
+<p><span class="tag alt">Possible alternative</span> HTTPS with a locally trusted certificate.</p>
+</div>
+
+<h3 id="s2-fw">2.12 Arduino tools for the boards</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The board programs are written with the <dfn>Arduino IDE</dfn> (an editor that also loads programs onto boards, called <dfn>flashing</dfn> or uploading). The language is a form of <dfn>C++</dfn>.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><span class="tag">Recorded</span> Arduino-ESP32 core version 2.0.17 (the support package for these chips), chosen for camera compatibility. Libraries used: <code>WiFi</code>, <code>HTTPClient</code>, <code>ESPmDNS</code>, and on the camera <code>WebServer</code> and <code>esp_camera</code>. Private settings live in each sketch's <code>secrets.h</code>, which git ignores.</p>
+</div>
+</section>
+
+<section class="chapter" id="s3">
+<h2>3. The four phases</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The project was built like a house: first the foundations (a server that can receive things), then connecting the real devices, then a window to look inside (the dashboard), then comforts (email from our own server and an off switch). Each step was finished and checked before the next. Before Phase 1 a prototype already worked: the laser tripwire, the buzzer, the camera trigger, and photos sent to Google Drive.</p>
+</div>
+
+<figure><svg viewBox="0 0 760 268" role="img" aria-label="Figure 3. How the project grew."><defs><marker id="g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><rect x="20" y="4" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="21.5" text-anchor="middle" font-size="12" >Prototype: tripwire + buzzer; camera sends photo</text><text x="210" y="36.5" text-anchor="middle" font-size="12" >straight to Google</text><path d="M210 46V66" stroke="#000" stroke-width="1.4" marker-end="url(#g1)"/><rect x="20" y="66" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="83.5" text-anchor="middle" font-size="12" >Phase 1: server, database, device endpoints,</text><text x="210" y="98.5" text-anchor="middle" font-size="12" >simulator</text><path d="M210 108V128" stroke="#000" stroke-width="1.4" marker-end="url(#g1)"/><rect x="20" y="128" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="145.5" text-anchor="middle" font-size="12" >Phase 2: boards report to the server instead</text><path d="M210 155V175" stroke="#000" stroke-width="1.4" marker-end="url(#g1)"/><rect x="20" y="175" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="192.5" text-anchor="middle" font-size="12" >Phase 3: dashboard with login and live updates</text><path d="M210 202V222" stroke="#000" stroke-width="1.4" marker-end="url(#g1)"/><rect x="20" y="222" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="239.5" text-anchor="middle" font-size="12" >Phase 4: server-sent email and arm/disarm from the</text><text x="210" y="254.5" text-anchor="middle" font-size="12" >dashboard</text></svg><figcaption>Figure 3. How the project grew.</figcaption></figure>
+
+<h3 id="s3-p1">3.1 Phase 1: the server</h3>
+<p><strong>Built:</strong> settings checked at startup, a health check, the four database record types, three endpoints for the boards (heartbeat, event, photo), and a simulator that pretends to be the boards. A <dfn>heartbeat</dfn> is a short regular "I am alive" message.</p>
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li><strong>Fail early.</strong> <code>server/src/config.js</code> refuses to start if a required setting is missing or a key is too weak, "so a typo fails loudly now instead of mid-alarm".</li>
+<li><strong>Connect first, listen second.</strong> The server connects to MongoDB before accepting traffic, so it never takes data it cannot store.</li>
+<li><strong>Test without hardware.</strong> <code>scripts/simulate-device.js</code> was written in this phase (section 10).</li>
+</ul>
+</div>
+
+<h3 id="s3-p2">3.2 Phase 2: the real boards report to the server</h3>
+<p><strong>Built:</strong> the camera uploads to the server; the S3 posts events and heartbeats; secrets moved out of the program files; the server forwards photos to Google. <strong>Verified on the real boards</strong>, including with the server switched off and with a deliberately lost event.</p>
+<table>
+<thead><tr><th>Problem or question</th><th>Solution and reason</th></tr></thead>
+<tbody>
+<tr><td>The camera first sent photos to Google as base64 text over an encrypted link.</td><td>It now sends the raw JPEG to the laptop over plain HTTP: no conversion and no encryption work on the small board. It uploads to one place only.</td></tr>
+<tr><td>Google must not be able to slow down or break the alarm.</td><td>The server answers the camera first and forwards to Google a few seconds later, "fire-and-forget"; failures are only recorded.</td></tr>
+<tr><td>The photo and the "tripped" event are two separate messages and can arrive in either order.</td><td>Two-way pairing (section 6).</td></tr>
+<tr><td>If the S3's event message is lost, the email must still go out.</td><td>A photo tagged <code>trigger</code> counts as an alarm on its own.</td></tr>
+<tr><td>WiFi passwords and keys were at risk of being saved in git.</td><td>Each sketch reads a <code>secrets.h</code> that git ignores; a <code>secrets.example.h</code> shows what to fill in.</td></tr>
+</tbody>
+</table>
+<p>The project notes also record practical hardware lessons that affect the software's behaviour: the camera handles one job at a time; weak USB power or weak signal makes its WiFi unreliable; after uploading firmware its RESET button must be pressed or the camera may fail to start.</p>
+
+<h3 id="s3-p3">3.3 Phase 3: the dashboard behind a login</h3>
+<p><strong>Built:</strong> one administrator account, login, device status cards, a timeline with photo thumbnails, live updates, and Express serving the finished page. Per the notes it was tested with an automated (headless) browser on a throwaway database, then checked with the real boards and a phone. That browser test is not stored in the repository.</p>
+<table>
+<thead><tr><th>Problem or decision</th><th>Solution and reason</th></tr></thead>
+<tbody>
+<tr><td>The first plan put login in Phase 4.</td><td>It was built in Phase 3 instead. <span class="tag inf">Our reading</span> A page showing private home photos should never exist without a lock.</td></tr>
+<tr><td>Putting the device-key check on a whole group of routes would also have blocked the dashboard.</td><td>Checks are applied to each device route separately.</td></tr>
+<tr><td>A phone's clock can be minutes wrong.</td><td>The <em>server</em> decides who is online, and sends its own time so "last seen" is right.</td></tr>
+<tr><td>A dead board sends nothing, so nothing would announce that it died.</td><td>A watcher checks every 5 s and tells the dashboard when a device goes offline.</td></tr>
+<tr><td>Real-hardware finding: with a 30 s matching window, a new photo could attach to an <em>older</em> event that never got a photo.</td><td>The window was shortened to 10 s (commit <code>31d7fd0</code>).</td></tr>
+<tr><td>Usability.</td><td>12-hour clock, and clearer text for events that never received a photo.</td></tr>
+</tbody>
+</table>
+
+<h3 id="s3-p4">3.4 Phase 4: our own email, and arm/disarm</h3>
+<p><strong>Built:</strong> the server sends the alarm email itself, with Google as backup; a rate limit; automated tests; an Arm/Disarm button; new S3 firmware that checks in every 3 seconds. The project owner confirms the firmware was uploaded and worked and that a real alarm email arrived (section 14).</p>
+<table>
+<thead><tr><th>Problem or decision</th><th>Solution and reason</th></tr></thead>
+<tbody>
+<tr><td>Two possible email senders (our server and Google) could send two emails, or none.</td><td>They run in sequence: Google is asked to email only if our own email did not go out.</td></tr>
+<tr><td>Repeated triggers could flood the inbox.</td><td>At most one alert per 25 s and 50 per 24 h, counted from the database. 25 s rather than the camera's 30 s so that small timing differences do not block a real second alarm.</td></tr>
+<tr><td>The first plan was for the server to send commands to a small web server on the S3.</td><td>Changed: the S3 asks the server (polls). The server never needs the board's address (section 8).</td></tr>
+<tr><td>With one offline limit of 75 s, a dead tripwire would show as "armed" for over a minute.</td><td>The S3, which checks in every 3 s, is offline after 15 s; the camera keeps 75 s.</td></tr>
+<tr><td>A slow or dead server must not stop the tripwire watching.</td><td>The check-in runs on the chip's second processor core.</td></tr>
+</tbody>
+</table>
+
+<h3 id="s3-net">3.5 A recurring problem: the laptop's address changes</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The boards are like someone posting letters to a fixed street address. If the laptop joins a different network, it "moves house", but the boards keep posting to the old address. The buzzer still sounds and the camera still clicks, but nothing reaches the laptop and no email is sent. This happened to us.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The boards join only 2.4&nbsp;GHz WiFi, and <code>SERVER_HOST</code> is compiled into each sketch. After every network change: read the new address from the server's startup lines, edit both <code>secrets.h</code> files, upload both sketches, and test <code>http://&lt;LAPTOP_IP&gt;:5000/api/health</code> from a phone. Reserving the laptop's address in the home router reduces how often this is needed.</p>
+</div>
+</section>
+
+<section class="chapter" id="s4">
+<h2>4. Data model and API reference</h2>
+<h3 id="s4-model">4.1 The four record types</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A <dfn>data model</dfn> describes what is written down. There are four kinds of card in the filing cabinet: <strong>Event</strong> ("something happened"), <strong>Photo</strong> ("a picture was received"), <strong>Device</strong> ("this is how a board was last seen") and <strong>User</strong> (the one person who may log in). An event and its photo each carry the other's number, like two tickets stapled together.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Data model relationships">
+<g fill="none" stroke="#000" stroke-width="1.5">
+<rect x="10" y="10" width="220" height="150" rx="6"/><path d="M10 38H230"/>
+<rect x="400" y="10" width="220" height="190" rx="6"/><path d="M400 38H620"/>
+<rect x="10" y="180" width="220" height="82" rx="6"/><path d="M10 206H230"/>
+<rect x="400" y="215" width="220" height="50" rx="6"/>
+<path d="M230 115H400M230 135H400"/>
+</g>
+<g font-size="12">
+<text x="20" y="30" font-weight="700">Event</text><text x="20" y="58">deviceId, sensor, type</text><text x="20" y="78">createdAt</text><text x="20" y="118">photoId (may be empty)</text>
+<text x="410" y="30" font-weight="700">Photo</text><text x="410" y="58">deviceId, filename, size</text><text x="410" y="78">reason, createdAt</text><text x="410" y="138">eventId (may be empty)</text><text x="410" y="166">email: status, error, at</text><text x="410" y="186">drive: status, error, at</text>
+<text x="315" y="108" text-anchor="middle">points to a Photo</text><text x="315" y="153" text-anchor="middle">points to an Event</text>
+<text x="20" y="198" font-weight="700">Device (stands alone)</text><text x="20" y="226">deviceId, lastSeen, rssi</text><text x="20" y="248">state, desired</text>
+<text x="410" y="235" font-weight="700">User (stands alone)</text><text x="410" y="255">username, passwordHash</text>
+</g>
+</svg>
+<figcaption>Figure 4. The records. An event and a photo are linked one to one, in both directions.</figcaption>
+</figure>
+
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Defined in <code>server/src/models/</code>. MongoDB gives every document a unique <code>_id</code>; Mongoose adds a version number <code>__v</code>. Event and Photo store <code>createdAt</code> only (never updated).</p>
+<table class="small">
+<thead><tr><th>Record.field</th><th>Type and rules</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Event.deviceId</td><td>text, required</td><td>Which board reported (<code>s3</code>).</td></tr>
+<tr><td>Event.sensor</td><td><code>laser</code>, <code>reed</code>, <code>pir</code>, <code>flame</code></td><td>Only <code>laser</code> is produced today.</td></tr>
+<tr><td>Event.type</td><td><code>tripped</code>, <code>armed</code>, <code>disarmed</code>, <code>cleared</code></td><td>No firmware sends <code>cleared</code>.</td></tr>
+<tr><td>Event.photoId</td><td>reference to Photo, default empty</td><td>The paired photo.</td></tr>
+<tr><td>Photo.eventId</td><td>reference to Event, default empty</td><td>The paired event.</td></tr>
+<tr><td>Photo.deviceId</td><td>text, required</td><td><code>cam1</code>.</td></tr>
+<tr><td>Photo.filename</td><td>text, required, unique</td><td>File in <code>server/uploads/</code>.</td></tr>
+<tr><td>Photo.size</td><td>number, required</td><td>Bytes.</td></tr>
+<tr><td>Photo.reason</td><td><code>trigger</code> (default), <code>boot</code>, <code>manual</code></td><td>Why it was taken.</td></tr>
+<tr><td>Photo.email.status</td><td><code>pending</code>, <code>sent</code>, <code>failed</code>, <code>skipped</code>, <code>limited</code>, <code>none</code>; empty until processed</td><td>Result of the server's own email.</td></tr>
+<tr><td>Photo.email.error / .at</td><td>short text / time</td><td><code>at</code> is when a rate-limit slot was taken.</td></tr>
+<tr><td>Photo.drive.status</td><td><code>pending</code> (default), <code>sent</code>, <code>failed</code>, <code>skipped</code></td><td>Result of the Google forward.</td></tr>
+<tr><td>Photo.drive.error / .at</td><td>short text / time</td><td></td></tr>
+<tr><td>Device.deviceId</td><td>text, required, unique</td><td><code>s3</code> or <code>cam1</code>.</td></tr>
+<tr><td>Device.lastSeen</td><td>time</td><td>Last heartbeat, event or photo.</td></tr>
+<tr><td>Device.rssi</td><td>number</td><td><dfn>RSSI</dfn>: WiFi signal strength in dBm; closer to 0 is stronger.</td></tr>
+<tr><td>Device.state</td><td>text</td><td>What the board last <em>reported</em>.</td></tr>
+<tr><td>Device.desired</td><td><code>armed</code> (default), <code>disarmed</code></td><td>What the dashboard <em>asked for</em>.</td></tr>
+<tr><td>User.username</td><td>text, required, unique</td><td></td></tr>
+<tr><td>User.passwordHash</td><td>text, required</td><td>scrypt result, never the password.</td></tr>
+</tbody>
+</table>
+<p>Indexes: Event by <code>createdAt</code> (newest first); Photo by <code>email.at</code> (rate limit) and by <code>eventId</code> + <code>createdAt</code> (unpaired photos for the timeline). The unique fields are indexed too.</p>
+<div class="excerpt"><div class="src">server/src/models/Photo.js (lines 8&ndash;29)</div><pre><code>const photoSchema = new mongoose.Schema(
+  {
+    eventId: { type: mongoose.Schema.Types.ObjectId, ref: 'Event', default: null },
+    deviceId: { type: String, required: true },
+    filename: { type: String, required: true, unique: true },
+    size: { type: Number, required: true },
+    reason: { type: String, enum: PHOTO_REASONS, default: 'trigger' },
+    // Result of the server-sent alert email. `at` is when a rate-limit slot was claimed.
+    email: {
+      status: { type: String, enum: EMAIL_STATUSES, default: null },
+      error: { type: String, default: null },
+      at: { type: Date, default: null },
+    },
+    // Result of the background copy to Google Drive (Apps Script).
+    drive: {
+      status: { type: String, enum: DRIVE_STATUSES, default: 'pending' },
+      error: { type: String, default: null },
+      at: { type: Date, default: null },
+    },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);</code></pre></div>
+<p>Note: the project notes list fewer Photo fields than the code has, and a comment in <code>User.js</code> still says login belongs to Phase 4. The table above follows the code.</p>
+</div>
+
+<h3 id="s4-rules">4.2 API rules</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The server has two kinds of visitor with two kinds of pass. <strong>Boards</strong> show a shared secret password with every message. <strong>People</strong> log in and receive the wristband cookie. One pass does not open the other's doors.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Base address <code>http://&lt;LAPTOP_IP&gt;:5000</code>. Errors are JSON: <code>{ "error": "..." }</code>. A request or reply's <dfn>status code</dfn> summarises the result:</p>
+<table class="small">
+<thead><tr><th>Code</th><th>Meaning here</th><th>Code</th><th>Meaning here</th></tr></thead>
+<tbody>
+<tr><td>200 / 201</td><td>fine / created</td><td>409</td><td>cannot do that now (board offline)</td></tr>
+<tr><td>400</td><td>invalid data</td><td>413</td><td>too large</td></tr>
+<tr><td>401</td><td>missing or wrong key or login</td><td>415</td><td>wrong content type</td></tr>
+<tr><td>404</td><td>not found</td><td>429</td><td>too many requests (<dfn>rate limit</dfn>)</td></tr>
+<tr><td>500</td><td>server fault (details only in the server log)</td><td>503</td><td>database not connected</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s4-device">4.3 Endpoints for the boards</h3>
+<p>All need the <dfn>header</dfn> (a labelled line sent with a request) <code>x-device-key: &lt;DEVICE_KEY&gt;</code>, accept only <code>deviceId</code> values listed in <code>DEVICE_IDS</code>, and share a limit of 60 requests per minute per IP address. The limit is checked before the key. The S3's 3-second check-in uses about 20 of the 60; the comment in <code>rateLimit.js</code> still speaks of a 30-second heartbeat.</p>
+
+<h4>POST /api/heartbeat</h4>
+<p>Body: <code>rssi</code> from -120 to 0; <code>state</code> 1 to 32 characters; <code>reset</code> optional true/false. Maximum 2 KB.</p>
+<pre>POST /api/heartbeat
+x-device-key: &lt;DEVICE_KEY&gt;
+{ "deviceId": "s3", "rssi": -58, "state": "armed", "reset": true }
+
+200 { "ok": true, "lastSeen": "&lt;ISO_TIME&gt;", "desired": "armed" }</pre>
+
+<h4>POST /api/events</h4>
+<pre>POST /api/events
+x-device-key: &lt;DEVICE_KEY&gt;
+{ "deviceId": "s3", "sensor": "laser", "type": "tripped" }
+
+201 { "_id": "&lt;EVENT_ID&gt;", "deviceId": "s3", "sensor": "laser", "type": "tripped",
+      "photoId": null, "createdAt": "&lt;ISO_TIME&gt;", "__v": 0 }</pre>
+<p><code>photoId</code> is filled in if a photo had already arrived.</p>
+
+<h4>POST /api/photos?deviceId=cam1&amp;reason=trigger</h4>
+<p>The body is the JPEG itself, <code>Content-Type: image/jpeg</code>, maximum 1 MB. <code>reason</code> defaults to <code>trigger</code>, deliberately: an unlabelled photo still counts as an alarm. The body must begin with the three bytes every JPEG begins with.</p>
+<pre>201 { "photoId": "&lt;PHOTO_ID&gt;", "eventId": "&lt;EVENT_ID or null&gt;" }
+415 { "error": "Content-Type must be image/jpeg" }
+400 { "error": "Body is not a JPEG" }</pre>
+
+<h3 id="s4-dash">4.4 Endpoints for login and the dashboard</h3>
+<table class="small">
+<thead><tr><th>Endpoint</th><th>Needs</th><th>Purpose and results</th></tr></thead>
+<tbody>
+<tr><td><code>GET /api/health</code></td><td>nothing</td><td><code>{ "ok": true, "db": "connected" }</code>, or 503.</td></tr>
+<tr><td><code>POST /api/auth/login</code></td><td>username, password</td><td>200 and sets the cookie; 400; 401; 429 after 10 tries in 15 minutes from one address.</td></tr>
+<tr><td><code>POST /api/auth/logout</code></td><td>nothing</td><td>Clears the cookie.</td></tr>
+<tr><td><code>GET /api/auth/me</code></td><td>cookie</td><td><code>{ "username": "&lt;USERNAME&gt;" }</code> or 401.</td></tr>
+<tr><td><code>GET /api/devices</code></td><td>cookie</td><td>Every configured device, with <code>online</code> decided by the server.</td></tr>
+<tr><td><code>GET /api/timeline?limit=30&amp;before=&lt;ISO_TIME&gt;</code></td><td>cookie</td><td>Events and unpaired photos, newest first. <code>limit</code> 1 to 100.</td></tr>
+<tr><td><code>PUT /api/alarm</code></td><td>cookie, JSON</td><td>Arm or disarm; 400, 409, 415.</td></tr>
+<tr><td><code>GET /api/photos/:id/file</code></td><td>cookie</td><td>The JPEG; 404 if unknown.</td></tr>
+</tbody>
+</table>
+<pre>GET /api/devices
+200 { "serverTime": "&lt;ISO_TIME&gt;", "devices": [
+  { "deviceId": "s3", "online": true, "lastSeen": "&lt;ISO_TIME&gt;", "rssi": -58,
+    "state": "armed", "desired": "armed", "controllable": true } ] }
+
+GET /api/timeline?limit=2
+200 { "items": [
+  { "kind": "event", "_id": "&lt;EVENT_ID&gt;", "deviceId": "s3", "sensor": "laser",
+    "type": "armed", "photoId": null, "createdAt": "&lt;ISO_TIME&gt;" } , ... ],
+  "nextBefore": "&lt;ISO_TIME or null&gt;" }
+
+PUT /api/alarm
+{ "desired": "disarmed" }          ("deviceId" is optional and defaults to "s3")
+200 { "deviceId": "s3", "online": true, ..., "state": "armed", "desired": "disarmed" }
+409 { "error": "The board is offline; it cannot be disarmed" }</pre>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>nextBefore</code> is a <dfn>cursor</dfn>: "give me items older than this time". Unlike page numbers, it does not shift when new events arrive. The dashboard receives ids, never file names.</p>
+</div>
+
+<h3 id="s4-socket">4.5 Live messages (Socket.IO)</h3>
+<table class="small">
+<thead><tr><th>Message</th><th>Sent when</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td><code>device:status</code></td><td>a board sends anything, arm/disarm changes, or a board goes offline</td><td>same shape as one entry of <code>/api/devices</code></td></tr>
+<tr><td><code>event:new</code></td><td>an event is stored</td><td>timeline item, kind <code>event</code></td></tr>
+<tr><td><code>photo:new</code></td><td>a photo is stored</td><td>timeline item, kind <code>photo</code>, with <code>eventId</code> if paired</td></tr>
+</tbody>
+</table>
+
+<h3 id="s4-cam">4.6 The camera's own mini web server (port 80)</h3>
+<table class="small">
+<thead><tr><th>Request</th><th>Reply</th></tr></thead>
+<tbody>
+<tr><td><code>GET /</code></td><td><code>200 espcam alive</code></td></tr>
+<tr><td><code>GET /trigger?key=&lt;TRIGGER_KEY&gt;</code></td><td><code>200 OK</code>, photo follows; or <code>401 unauthorized</code></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="chapter" id="s5">
+<h2>5. Key workflows</h2>
+<p>A <dfn>workflow</dfn> is the order in which things happen. In a <dfn>sequence diagram</dfn>, each column is one participant, time runs downwards, a solid arrow is a request and a dashed arrow is a reply or a pushed message.</p>
+
+<h3 id="s5-trip">5.1 A laser trip, from broken beam to your inbox</h3>
+<div class="plain">
+<span class="label">The story</span>
+<p>Someone steps through the beam. The S3 notices the light has dropped and, before anything else, switches the buzzer on. It then calls the camera: "picture, now!" The camera says "OK" at once and takes it. Next the S3 tells the laptop "I was tripped". The camera sends the picture to the laptop. The laptop staples the picture to the report, shows both on the dashboard, waits five seconds, emails you, and files a copy with Google.</p>
+</div>
+<figure><svg viewBox="0 0 760 548" role="img" aria-label="Figure 5. A trip, end to end (usual order; steps from the S3 and the camera can overlap)."><defs><marker id="g2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><path d="M76 30V542" stroke="#777" stroke-dasharray="3 4"/><rect x="6" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="76" y="21" text-anchor="middle" font-size="12" font-weight="700">S3</text><path d="M228 30V542" stroke="#777" stroke-dasharray="3 4"/><rect x="158" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="228" y="21" text-anchor="middle" font-size="12" font-weight="700">Camera</text><path d="M380 30V542" stroke="#777" stroke-dasharray="3 4"/><rect x="310" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="380" y="21" text-anchor="middle" font-size="12" font-weight="700">Server</text><path d="M532 30V542" stroke="#777" stroke-dasharray="3 4"/><rect x="462" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="532" y="21" text-anchor="middle" font-size="12" font-weight="700">Dashboard</text><path d="M684 30V542" stroke="#777" stroke-dasharray="3 4"/><rect x="614" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="684" y="21" text-anchor="middle" font-size="12" font-weight="700">Google</text><rect x="4.950000000000003" y="48" width="142.1" height="38" rx="4" fill="#fff" stroke="#000"/><text x="76" y="63" text-anchor="middle" font-size="12" >3 low readings: alarm</text><text x="76" y="78" text-anchor="middle" font-size="12" >latched, buzzer on</text><text x="152" y="108" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">1. GET /trigger?key=...</text><path d="M76 116H228" stroke="#000" stroke-width="1.4"  marker-end="url(#g2)"/><text x="152" y="140" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">2. 200 OK (immediately)</text><path d="M228 148H76" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g2)"/><rect x="166.1" y="160" width="123.8" height="23" rx="4" fill="#fff" stroke="#000"/><text x="228" y="175" text-anchor="middle" font-size="12" >captures the photo</text><text x="228" y="205" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">3. POST event "tripped"</text><path d="M76 213H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g2)"/><text x="456" y="237" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">4. event:new</text><path d="M380 245H532" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g2)"/><text x="304" y="269" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">5. POST photo (reason trigger)</text><path d="M228 277H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g2)"/><rect x="302.85" y="289" width="154.29999999999998" height="38" rx="4" fill="#fff" stroke="#000"/><text x="380" y="304" text-anchor="middle" font-size="12" >saves file, pairs photo</text><text x="380" y="319" text-anchor="middle" font-size="12" >with event</text><text x="304" y="349" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">6. 201 created</text><path d="M380 357H228" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g2)"/><text x="456" y="381" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">7. photo:new</text><path d="M380 389H532" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g2)"/><text x="456" y="413" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">8. GET photo file (with</text><text x="456" y="428" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">cookie)</text><path d="M532 436H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g2)"/><rect x="4" y="448" width="752" height="20" fill="#ececec" stroke="#000" stroke-width="0.5"/><text x="380" y="462" text-anchor="middle" font-size="12" font-weight="700">about 5 seconds later</text><text x="532" y="490" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">9. Gmail: alert email with photo</text><path d="M380 498H684" stroke="#000" stroke-width="1.4"  marker-end="url(#g2)"/><text x="532" y="522" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">10. Apps Script: Drive copy, notify=false</text><path d="M380 530H684" stroke="#000" stroke-width="1.4"  marker-end="url(#g2)"/></svg><figcaption>Figure 5. A trip, end to end (usual order; steps from the S3 and the camera can overlap).</figcaption></figure>
+
+<h3 id="s5-photo">5.2 How a photo travels from the camera to the dashboard</h3>
+<ol>
+<li><strong>Capture.</strong> The camera discards one possibly old frame and takes a new one. It is held as JPEG bytes in the camera's memory.</li>
+<li><strong>Upload.</strong> Those bytes are sent unchanged to <code>POST /api/photos?deviceId=cam1&amp;reason=trigger</code> with the device key.</li>
+<li><strong>Checks.</strong> The server checks the rate limit, key, content type, size (1 MB), device name, reason and the JPEG's opening bytes.</li>
+<li><strong>Save.</strong> It writes a file to <code>server/uploads/</code> named from the time, the device and random characters, then creates a Photo record. If the record cannot be written, the file is deleted.</li>
+<li><strong>Pair.</strong> It tries to link the photo to a recent <code>tripped</code> event.</li>
+<li><strong>Reply.</strong> The camera gets <code>201</code> and is free again.</li>
+<li><strong>Announce.</strong> The server pushes <code>photo:new</code> containing the photo's id, not the file.</li>
+<li><strong>Display.</strong> React adds a thumbnail whose address is <code>/api/photos/&lt;PHOTO_ID&gt;/file</code>.</li>
+<li><strong>Fetch.</strong> The browser requests that address, sending the login cookie automatically. The server checks it, looks up the file name in the database and sends the JPEG.</li>
+</ol>
+<div class="plain">
+<span class="label">Analogy</span>
+<p>A cloakroom. The coat (file) goes into a locked room. The register (database) records it. The announcement only says "ticket number 42 has arrived". To see the coat you show your pass and your ticket number; you never walk into the room yourself.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<div class="excerpt"><div class="src">server/src/routes/device.js (lines 133&ndash;138)</div><pre><code>// Random suffix so the name can't be guessed; the folder is never served statically.
+const filename = `${Date.now()}-${deviceId}-${crypto.randomBytes(6).toString('hex')}.jpg`;
+filePath = path.resolve(config.UPLOAD_DIR, filename);
+await fs.writeFile(filePath, body);
+
+const photo = await Photo.create({ deviceId, filename, size: body.length, reason });</code></pre></div>
+<div class="excerpt"><div class="src">server/src/routes/dashboard.js (lines 60&ndash;79)</div><pre><code>dashboardRouter.get('/photos/:id/file', requireUser, async (req, res, next) =&gt; {
+  try {
+    const { id } = req.params;
+    if (!/^[0-9a-f]{24}$/i.test(id) || !mongoose.isValidObjectId(id)) throw bad('Invalid photo id', 404);
+    const photo = await Photo.findById(id).select('filename').lean();
+    if (!photo) throw bad('Photo not found', 404);
+    res.set({
+      // private: shared caches may not keep it. no-cache: the browser may keep the file but must revalidate with the
+      // server first (a cheap 304), and this route checks the login cookie before answering. With max-age instead, a
+      // cached photo would still be served after sign-out with no server check at all.
+      'Cache-Control': 'private, no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.sendFile(photo.filename, { root: path.resolve(config.UPLOAD_DIR) }, (err) =&gt; {
+      if (err) next(err.code === 'ENOENT' ? bad('Photo file missing', 404) : err);
+    });
+  } catch (e) {
+    next(e);
+  }
+});</code></pre></div>
+</div>
+
+<h3 id="s5-login">5.3 Opening the dashboard and staying up to date</h3>
+<figure><svg viewBox="0 0 760 340" role="img" aria-label="Figure 6. Login, first load and live updates."><defs><marker id="g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><path d="M190 30V334" stroke="#777" stroke-dasharray="3 4"/><rect x="120" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="190" y="21" text-anchor="middle" font-size="12" font-weight="700">Browser</text><path d="M570 30V334" stroke="#777" stroke-dasharray="3 4"/><rect x="500" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="570" y="21" text-anchor="middle" font-size="12" font-weight="700">Server</text><text x="380" y="60" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">1. GET /api/auth/me</text><path d="M190 68H570" stroke="#000" stroke-width="1.4"  marker-end="url(#g3)"/><text x="380" y="92" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">2. 401 (not logged in): show login form</text><path d="M570 100H190" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g3)"/><text x="380" y="124" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">3. POST /api/auth/login</text><path d="M190 132H570" stroke="#000" stroke-width="1.4"  marker-end="url(#g3)"/><text x="380" y="156" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">4. 200 + session cookie</text><path d="M570 164H190" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g3)"/><text x="380" y="188" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">5. GET /api/devices and /api/timeline</text><path d="M190 196H570" stroke="#000" stroke-width="1.4"  marker-end="url(#g3)"/><text x="380" y="220" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">6. open Socket.IO (cookie checked)</text><path d="M190 228H570" stroke="#000" stroke-width="1.4"  marker-end="url(#g3)"/><text x="380" y="252" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">7. live: device:status, event:new, photo:new</text><path d="M570 260H190" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g3)"/><rect x="4" y="272" width="752" height="20" fill="#ececec" stroke="#000" stroke-width="0.5"/><text x="380" y="286" text-anchor="middle" font-size="12" font-weight="700">connection lost, then restored</text><text x="380" y="314" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">8. reconnect, then fetch devices and timeline again</text><path d="M190 322H570" stroke="#000" stroke-width="1.4"  marker-end="url(#g3)"/></svg><figcaption>Figure 6. Login, first load and live updates.</figcaption></figure>
+<p><strong>Story:</strong> the page first asks "do you know me?". If not, you log in. It then downloads the current picture and opens a live line for changes. If the line drops (the screen says "Reconnecting…"), it redials and downloads again, so nothing missed stays missing. If the server rejects the cookie, the page returns to the login form.</p>
+
+<h3 id="s5-online">5.4 Knowing whether a device is online</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>It works like a ward round: each board must say "still here" regularly. If it has been quiet too long, it is marked offline.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Any heartbeat, event or photo updates <code>lastSeen</code>. The S3 is offline after 15 s of silence, other devices after 75 s (one lost 30 s heartbeat is tolerated). Because silence produces no request, a timer re-checks every 5 s and pushes <code>device:status</code> when the answer changes.</p>
+<div class="excerpt"><div class="src">server/src/services/presence.js (lines 6&ndash;12)</div><pre><code>export const OFFLINE_AFTER_MS = 75_000;
+const PER_DEVICE_MS = { s3: 15_000 };
+
+export const offlineAfter = (deviceId) =&gt; PER_DEVICE_MS[deviceId] ?? OFFLINE_AFTER_MS;
+
+export const isOnline = (deviceId, lastSeen, now = Date.now()) =&gt;
+  lastSeen != null &amp;&amp; now - new Date(lastSeen).getTime() &lt; offlineAfter(deviceId);</code></pre></div>
+</div>
+</section>
+
+<section class="chapter" id="s6">
+<h2>6. Event and photo pairing</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Two couriers leave for the same office: one carries the note "the alarm went off", the other carries the photograph. You cannot know who arrives first. So whoever arrives second looks on the desk for the first one's delivery and staples them together. Only recent deliveries count, so an old note is never stapled to a new photo.</p>
+<p>The photo can win the race because the S3 calls the camera <em>before</em> it reports to the server, and the camera uploads quickly.</p>
+</div>
+<figure><svg viewBox="0 0 760 199" role="img" aria-label="Figure 7. Order A: the event arrives first."><defs><marker id="g4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><path d="M126.66666666666667 30V193" stroke="#777" stroke-dasharray="3 4"/><rect x="56.66666666666667" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="126.66666666666667" y="21" text-anchor="middle" font-size="12" font-weight="700">S3</text><path d="M380 30V193" stroke="#777" stroke-dasharray="3 4"/><rect x="310" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="380" y="21" text-anchor="middle" font-size="12" font-weight="700">Server</text><path d="M633.3333333333334 30V193" stroke="#777" stroke-dasharray="3 4"/><rect x="563.3333333333334" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="633.3333333333334" y="21" text-anchor="middle" font-size="12" font-weight="700">Camera</text><text x="253.33333333333334" y="60" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">1. event "tripped"</text><path d="M126.66666666666667 68H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g4)"/><rect x="296.75" y="80" width="166.5" height="23" rx="4" fill="#fff" stroke="#000"/><text x="380" y="95" text-anchor="middle" font-size="12" >no photo yet: event waits</text><text x="506.6666666666667" y="125" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">2. photo, reason trigger</text><path d="M633.3333333333334 133H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g4)"/><rect x="260.15" y="145" width="239.7" height="38" rx="4" fill="#fff" stroke="#000"/><text x="380" y="160" text-anchor="middle" font-size="12" >claims newest tripped event without a</text><text x="380" y="175" text-anchor="middle" font-size="12" >photo, at most 10 s old</text></svg><figcaption>Figure 7. Order A: the event arrives first.</figcaption></figure>
+<figure><svg viewBox="0 0 760 199" role="img" aria-label="Figure 8. Order B: the photo arrives first."><defs><marker id="g5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><path d="M126.66666666666667 30V193" stroke="#777" stroke-dasharray="3 4"/><rect x="56.66666666666667" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="126.66666666666667" y="21" text-anchor="middle" font-size="12" font-weight="700">S3</text><path d="M380 30V193" stroke="#777" stroke-dasharray="3 4"/><rect x="310" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="380" y="21" text-anchor="middle" font-size="12" font-weight="700">Server</text><path d="M633.3333333333334 30V193" stroke="#777" stroke-dasharray="3 4"/><rect x="563.3333333333334" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="633.3333333333334" y="21" text-anchor="middle" font-size="12" font-weight="700">Camera</text><text x="506.6666666666667" y="60" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">1. photo, reason trigger</text><path d="M633.3333333333334 68H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g5)"/><rect x="296.75" y="80" width="166.5" height="23" rx="4" fill="#fff" stroke="#000"/><text x="380" y="95" text-anchor="middle" font-size="12" >no event yet: photo waits</text><text x="253.33333333333334" y="125" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">2. event "tripped"</text><path d="M126.66666666666667 133H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g5)"/><rect x="251" y="145" width="258" height="38" rx="4" fill="#fff" stroke="#000"/><text x="380" y="160" text-anchor="middle" font-size="12" >claims newest unpaired trigger photo, at</text><text x="380" y="175" text-anchor="middle" font-size="12" >most 10 s old</text></svg><figcaption>Figure 8. Order B: the photo arrives first.</figcaption></figure>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Photo arriving second (<code>ATTACH_WINDOW_MS</code> = 10 000):</p>
+<div class="excerpt"><div class="src">server/src/routes/device.js (lines 142&ndash;149)</div><pre><code>const event = reason === 'trigger'
+  ? await Event.findOneAndUpdate(
+      { type: 'tripped', photoId: null, createdAt: { $gte: new Date(Date.now() - ATTACH_WINDOW_MS) } },
+      { $set: { photoId: photo._id } },
+      { sort: { createdAt: -1 }, returnDocument: 'after' }
+    )
+  : null;
+if (event) await Photo.updateOne({ _id: photo._id, eventId: null }, { $set: { eventId: event._id } });</code></pre></div>
+<p>Event arriving second (<code>PHOTO_FIRST_WINDOW_MS</code> = 10 000):</p>
+<div class="excerpt"><div class="src">server/src/routes/device.js (lines 77&ndash;90)</div><pre><code>if (type === 'tripped') {
+  const photo = await Photo.findOneAndUpdate(
+    { reason: 'trigger', eventId: null, createdAt: { $gte: new Date(Date.now() - PHOTO_FIRST_WINDOW_MS) } },
+    { $set: { eventId: event._id } },
+    { sort: { createdAt: -1 }, returnDocument: 'after' }
+  );
+  if (photo) {
+    event = (await Event.findOneAndUpdate(
+      { _id: event._id, photoId: null },
+      { $set: { photoId: photo._id } },
+      { returnDocument: 'after' }
+    )) ?? event;
+  }
+}</code></pre></div>
+<h4>The atomic claim</h4>
+<p>The condition <code>photoId: null</code> (or <code>eventId: null</code>) and the update happen inside one <code>findOneAndUpdate</code>. If two photos arrive at the same instant, only one can take a given event, because after the first claim it no longer matches. "Look, then write" as two steps would allow both to take it. Analogy: grabbing the last ticket from a hook, as opposed to seeing it and reaching for it later.</p>
+<p><strong>Precise limit:</strong> each claim is atomic, but writing the link on <em>both</em> records is two operations, not one transaction. The conditions on empty fields keep the usual cases consistent.</p>
+<h4>Rules and consequences</h4>
+<ul>
+<li>Only <code>trigger</code> photos and <code>tripped</code> events pair. A start-up photo can never steal a real alarm's event.</li>
+<li>The camera takes at most one triggered photo per 30 s, so a second trip inside that time keeps an event with no photo. The dashboard says so after 60 s.</li>
+<li>A <code>trigger</code> photo whose event never arrives is shown on its own with "No tripped event was received for this photo".</li>
+<li>A photo or event later than 10 s stays unpaired, though a <code>trigger</code> photo still raises the alarm email.</li>
+</ul>
+<h4>The same problem in the browser</h4>
+<p>Live messages can also arrive in either order. <code>client/src/lib/merge.js</code> applies three rules after every change: one row per item (an event never loses a photo it has), a photo that belongs to an event gets no row of its own, and newest comes first. If <code>photo:new</code> names an event the page has not seen yet, <code>Dashboard.jsx</code> remembers the link.</p>
+<div class="excerpt"><div class="src">client/src/lib/merge.js (lines 12&ndash;21)</div><pre><code>export function normalize(items) {
+  const rows = new Map()
+  for (const item of items) {
+    const old = rows.get(itemKey(item))
+    rows.set(itemKey(item), old &amp;&amp; item.kind === 'event' ? { ...old, ...item, photoId: item.photoId ?? old.photoId } : item)
+  }
+  const claimed = new Set()
+  for (const r of rows.values()) if (r.kind === 'event' &amp;&amp; r.photoId) claimed.add(r.photoId)
+  return [...rows.values()].filter((r) =&gt; !(r.kind === 'photo' &amp;&amp; claimed.has(r._id))).sort(byNewest)
+}</code></pre></div>
+</div>
+</section>
+
+<section class="chapter" id="s7">
+<h2>7. The email alert pipeline</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>After a photo arrives, the server waits five seconds, then asks in order: Is this really an alarm? Have I written to you too recently or too often? Can I send the email myself? If I cannot, I ask the Google helper to send it. Either way the helper files a copy. Because the helper is asked to write only when I failed, you get one email, not two.</p>
+</div>
+<figure><svg viewBox="0 0 760 330" role="img" aria-label="Figure 9. Decision flow for each new photo (server/src/services/alerts.js)."><defs><marker id="g6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><rect x="20" y="4" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="21.5" text-anchor="middle" font-size="12" >Photo stored; camera already answered; wait 5 s</text><path d="M210 31V51" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><rect x="20" y="51" width="380" height="42" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="68.5" text-anchor="middle" font-size="12" >Alarm? (reason is trigger, or linked to a tripped</text><text x="210" y="83.5" text-anchor="middle" font-size="12" >event)</text><path d="M400 72H480" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="440" y="67" text-anchor="middle" font-size="12" >no</text><rect x="480" y="51" width="270" height="42" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="76" text-anchor="middle" font-size="12" >No email. Drive copy, notify=false</text><path d="M210 93V113" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="220" y="107" font-size="12">yes</text><rect x="20" y="113" width="380" height="42" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="138" text-anchor="middle" font-size="12" >Is server email configured?</text><path d="M400 134H480" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="440" y="129" text-anchor="middle" font-size="12" >no</text><rect x="480" y="113" width="270" height="42" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="130.5" text-anchor="middle" font-size="12" >Status skipped. Drive copy,</text><text x="615" y="145.5" text-anchor="middle" font-size="12" >notify=TRUE (Google emails)</text><path d="M210 155V175" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="220" y="169" font-size="12">yes</text><rect x="20" y="175" width="380" height="42" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="200" text-anchor="middle" font-size="12" >Rate-limit slot free?</text><path d="M400 196H480" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="440" y="191" text-anchor="middle" font-size="12" >no</text><rect x="480" y="175" width="270" height="42" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="192.5" text-anchor="middle" font-size="12" >Status limited. Drive copy,</text><text x="615" y="207.5" text-anchor="middle" font-size="12" >notify=false (no email at all)</text><path d="M210 217V237" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="220" y="231" font-size="12">yes</text><rect x="20" y="237" width="380" height="42" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="262" text-anchor="middle" font-size="12" >Did Gmail accept the message?</text><path d="M400 258H480" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="440" y="253" text-anchor="middle" font-size="12" >no</text><rect x="480" y="237" width="270" height="42" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="254.5" text-anchor="middle" font-size="12" >Status failed. Drive copy,</text><text x="615" y="269.5" text-anchor="middle" font-size="12" >notify=TRUE (Google emails)</text><path d="M210 279V299" stroke="#000" stroke-width="1.4" marker-end="url(#g6)"/><text x="220" y="293" font-size="12">yes</text><rect x="20" y="299" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="316.5" text-anchor="middle" font-size="12" >Status sent. Drive copy, notify=false</text></svg><figcaption>Figure 9. Decision flow for each new photo (server/src/services/alerts.js).</figcaption></figure>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><strong>The alarm rule.</strong> Either condition is enough, so one lost message cannot silence the alarm. The record is re-read after the delay, so a late event can still lend its sensor name.</p>
+<div class="excerpt"><div class="src">server/src/services/alerts.js (lines 36&ndash;38)</div><pre><code>// Email rule: a 'trigger' photo only exists because the S3 fired the camera, so it is an alarm even if the
+// S3's event POST was lost. A tripped event linked to the photo also counts.
+const isAlarm = photo.reason === 'trigger' || event?.type === 'tripped';</code></pre></div>
+<p><strong>Rate limit.</strong> At least 25 s between alerts and at most 50 in any 24 hours, counted from <code>email.at</code> in the database, so a restart does not reset it. Claims are queued through one promise chain, so two photos finishing together cannot both see "no recent email".</p>
+<div class="excerpt"><div class="src">server/src/services/alerts.js (lines 13&ndash;21)</div><pre><code>async function claimSlot(photoId) {
+  const now = Date.now();
+  const recent = await Photo.findOne({ 'email.at': { $gte: new Date(now - config.ALERT_MIN_GAP_MS) } }).lean();
+  if (recent) return false;
+  const today = await Photo.countDocuments({ 'email.at': { $gte: new Date(now - 24 * 3600_000) } });
+  if (today &gt;= config.ALERT_MAX_PER_DAY) return false;
+  await Photo.updateOne({ _id: photoId }, { $set: { 'email.status': 'pending', 'email.at': new Date(now) } });
+  return true;
+}</code></pre></div>
+<p><strong>Sending.</strong> <code>mailer.js</code> builds a plain-text message with subject <code>ALERT: Laser tripwire triggered</code>, the JPEG attached as <code>intruder.jpg</code>, and a link (<code>DASHBOARD_URL</code>, or the laptop's current addresses). It gives up on a connection after 10 s and on a silent socket after 20 s.</p>
+<div class="excerpt"><div class="src">server/src/services/alerts.js (lines 50&ndash;64)</div><pre><code>  try {
+    await sendAlertEmail({
+      sensor, at: photo.createdAt,
+      photoFile: path.resolve(config.UPLOAD_DIR, photo.filename),
+    });
+    await setEmail(photo._id, 'sent');
+    console.log(`alert email sent: photo ${photo._id}`);
+  } catch (e) {
+    const msg = describeMailError(e);
+    await setEmail(photo._id, 'failed', msg);
+    console.error(`alert email failed: photo ${photo._id}: ${msg} (falling back to Apps Script)`);
+    notifyViaAppsScript = true;
+  }
+}
+await forwardToDrive(photo, { notify: notifyViaAppsScript, sensor });</code></pre></div>
+<p><strong>No duplicates.</strong> The steps run strictly one after another, and <code>notify</code> is decided by the outcome of the first.</p>
+</div>
+<h3 id="s7-limits">7.1 Limits worth knowing</h3>
+<ul>
+<li>If the server restarts during the 5 s wait, that photo gets neither email nor Drive copy.</li>
+<li>If server email is <em>not configured</em>, the server's rate limit is not applied to Google's email; only the camera's 30 s cooldown spaces alerts.</li>
+<li>A failed send still uses up its rate-limit slot.</li>
+<li>The fallback needs the Drive settings; without them a failed email means no email.</li>
+<li>In the rare case that Gmail accepts a message but the confirmation is lost, the fallback could send a second one.</li>
+<li>No internet means no email by either route, and nothing is retried later.</li>
+</ul>
+</section>
+
+<section class="chapter" id="s8">
+<h2>8. Arm and disarm in depth</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><strong>Armed</strong> means watching; <strong>disarmed</strong> means deliberately ignoring the beam, for example while the family walks through. The button is in the dashboard but the laser is on the board, so a wish has to travel from one to the other, over WiFi that sometimes fails. This is the hardest part, because the system must never sit silently switched off by accident.</p>
+</div>
+
+<h3 id="s8-pull">8.1 Why the board asks, instead of the server telling</h3>
+<div class="plain">
+<span class="label">Analogy</span>
+<p>Instead of the office phoning a guard whose number keeps changing, the guard phones the office every three seconds: "All fine here, anything for me?" The office only has to answer.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li>The S3's IP address can change; with pulling (<dfn>pull</dfn>, as opposed to <dfn>push</dfn>) the server never needs it. <span class="tag">Recorded</span></li>
+<li>The S3 needs no command server of its own (the original plan had one).</li>
+<li>The same message serves as heartbeat and as command channel.</li>
+<li>Cost: a click takes up to about 3 s to be heard, and the board sends constant small requests.</li>
+</ul>
+</div>
+
+<h3 id="s8-two">8.2 Two different facts: desired and reported</h3>
+<table>
+<thead><tr><th>Field</th><th>Question it answers</th><th>Who sets it</th></tr></thead>
+<tbody>
+<tr><td><code>desired</code></td><td>What does the owner want?</td><td>Dashboard (<code>PUT /api/alarm</code>); the board's <code>reset</code> returns it to <code>armed</code></td></tr>
+<tr><td><code>state</code></td><td>What is the board really doing? (<code>armed</code>, <code>alarm</code>, <code>not armed</code>, <code>disarmed</code>)</td><td>Only the board, in its heartbeat</td></tr>
+</tbody>
+</table>
+<p>The dashboard shows the reported state, so clicking never makes it claim something that has not happened. While the two disagree it shows "Waiting for the board…".</p>
+
+<figure><svg viewBox="0 0 760 579" role="img" aria-label="Figure 10. Disarm, then Arm."><defs><marker id="g7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><path d="M126.66666666666667 30V573" stroke="#777" stroke-dasharray="3 4"/><rect x="56.66666666666667" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="126.66666666666667" y="21" text-anchor="middle" font-size="12" font-weight="700">Owner</text><path d="M380 30V573" stroke="#777" stroke-dasharray="3 4"/><rect x="310" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="380" y="21" text-anchor="middle" font-size="12" font-weight="700">Server</text><path d="M633.3333333333334 30V573" stroke="#777" stroke-dasharray="3 4"/><rect x="563.3333333333334" y="4" width="140" height="26" rx="5" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="633.3333333333334" y="21" text-anchor="middle" font-size="12" font-weight="700">S3</text><text x="506.6666666666667" y="60" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">1. heartbeat, state armed</text><path d="M633.3333333333334 68H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/><text x="506.6666666666667" y="92" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">2. desired armed</text><path d="M380 100H633.3333333333334" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g7)"/><text x="253.33333333333334" y="124" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">3. PUT /api/alarm disarmed</text><path d="M126.66666666666667 132H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/><text x="253.33333333333334" y="156" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">4. desired disarmed, state still armed</text><text x="253.33333333333334" y="171" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">(waiting)</text><path d="M380 179H126.66666666666667" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g7)"/><text x="506.6666666666667" y="203" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">5. heartbeat (within about 3 s)</text><path d="M633.3333333333334 211H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/><text x="506.6666666666667" y="235" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">6. desired disarmed</text><path d="M380 243H633.3333333333334" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g7)"/><rect x="516.5333333333334" y="255" width="233.6" height="23" rx="4" fill="#fff" stroke="#000"/><text x="633.3333333333334" y="270" text-anchor="middle" font-size="12" >laser off, buzzer off, alarm cleared</text><text x="506.6666666666667" y="300" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">7. event "disarmed", then heartbeat</text><text x="506.6666666666667" y="315" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">state disarmed</text><path d="M633.3333333333334 323H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/><text x="253.33333333333334" y="347" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">8. device:status: disarmed</text><path d="M380 355H126.66666666666667" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g7)"/><rect x="4" y="367" width="752" height="20" fill="#ececec" stroke="#000" stroke-width="0.5"/><text x="380" y="381" text-anchor="middle" font-size="12" font-weight="700">later: Arm</text><text x="253.33333333333334" y="409" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">9. PUT /api/alarm armed</text><path d="M126.66666666666667 417H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/><text x="506.6666666666667" y="441" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">10. heartbeat</text><path d="M633.3333333333334 449H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/><text x="506.6666666666667" y="473" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">11. desired armed</text><path d="M380 481H633.3333333333334" stroke="#000" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#g7)"/><rect x="559.2333333333333" y="493" width="148.2" height="23" rx="4" fill="#fff" stroke="#000"/><text x="633.3333333333334" y="508" text-anchor="middle" font-size="12" >laser on, re-calibrate</text><text x="506.6666666666667" y="538" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">12. event "armed", then heartbeat state</text><text x="506.6666666666667" y="553" text-anchor="middle" font-size="12" stroke="#fff" stroke-width="4" paint-order="stroke">armed</text><path d="M633.3333333333334 561H380" stroke="#000" stroke-width="1.4"  marker-end="url(#g7)"/></svg><figcaption>Figure 10. Disarm, then Arm.</figcaption></figure>
+
+<h3 id="s8-states">8.3 The states of the tripwire</h3>
+<figure>
+<svg viewBox="0 0 760 430" role="img" aria-label="State diagram of the S3">
+<defs><marker id="st" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="2">
+<rect x="290" y="20" width="180" height="50" rx="22"/>
+<rect x="40" y="150" width="180" height="50" rx="22"/>
+<rect x="540" y="150" width="180" height="50" rx="22"/>
+<rect x="540" y="330" width="180" height="50" rx="22"/>
+<rect x="40" y="330" width="180" height="50" rx="22"/>
+</g>
+<g fill="none" stroke="#000" stroke-width="1.4">
+<path d="M380 2V20" marker-end="url(#st)"/>
+<path d="M300 66L180 150" marker-end="url(#st)"/>
+<path d="M460 66L580 150" marker-end="url(#st)"/>
+<path d="M630 200V330" marker-end="url(#st)"/>
+<path d="M540 355H220" marker-end="url(#st)"/>
+<path d="M540 190L205 336" marker-end="url(#st)"/>
+<path d="M110 200V330" marker-end="url(#st)"/>
+<path d="M130 330C260 250 330 160 365 70" marker-end="url(#st)" stroke-dasharray="6 4"/>
+</g>
+<g font-size="12.5" text-anchor="middle">
+<text x="380" y="50" font-weight="700">CALIBRATING</text>
+<text x="130" y="180" font-weight="700">NOT ARMED</text>
+<text x="630" y="180" font-weight="700">ARMED</text>
+<text x="630" y="360" font-weight="700">ALARM (latched)</text>
+<text x="130" y="360" font-weight="700">DISARMED</text>
+<text x="455" y="12">power on</text>
+<text x="170" y="98">beam gap &lt; 300</text>
+<text x="590" y="98">beam gap &#8805; 300</text>
+<text x="690" y="260">3 low</text><text x="690" y="277">readings</text>
+<text x="380" y="348">dashboard: disarm</text>
+<text x="450" y="260" stroke="#fff" stroke-width="5" paint-order="stroke">dashboard: disarm</text>
+<text x="70" y="260">dashboard:</text><text x="70" y="277">disarm</text>
+<text x="425" y="130">dashboard: arm,</text><text x="425" y="147">or 30 s without server</text>
+<text x="380" y="412">Typing r in the Serial Monitor goes to CALIBRATING from any state.</text>
+</g>
+</svg>
+<figcaption>Figure 11. State diagram. A "state" is the situation the board is in; arrows show what changes it.</figcaption>
+</figure>
+<p>Note that there is no direct route from ALARM back to ARMED on the dashboard. The owner presses "Silence and disarm", then "Arm".</p>
+
+<h3 id="s8-reset">8.4 The reset flag: what happens after a reboot</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Suppose you disarmed the system yesterday and the board then lost power. When it wakes, it is watching again. It must tell the office "I have restarted, forget the old instruction", and keep saying so until the office answers.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>A counter, <code>resetSeq</code>, starts at 1 and is increased on <code>r</code> and on a safe re-arm. The check-in task remembers the last number the server answered (<code>ackedSeq</code>, starting at 0) and adds <code>"reset":true</code> while they differ.</p>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 124&ndash;135)</div><pre><code>uint32_t seq = resetSeq;
+String body = String("{\"deviceId\":\"s3\",\"rssi\":") + (int)WiFi.RSSI() + ",\"state\":\"" + stateName() + "\"";
+if (seq != ackedSeq) body += ",\"reset\":true";
+body += "}";
+String reply;
+int code = postJson("/api/heartbeat", body, &amp;reply);
+bool gotDesired = (code == 200) &amp;&amp; (reply.indexOf("\"desired\":\"") &gt;= 0);
+if (gotDesired &amp;&amp; seq == resetSeq) {       // a reply to a request sent before a newer reset is stale: ignore it
+  ackedSeq = seq;
+  serverDesired = (reply.indexOf("\"desired\":\"disarmed\"") &gt;= 0) ? 2 : 1;
+  lastReplyMs = millis();
+  if (!linkUp) { linkUp = true; Serial.printf("Server link OK (desired: %s)\n", serverDesired == 2 ? "disarmed" : "armed"); }</code></pre></div>
+<ul>
+<li>A counter, not a true/false flag, so a second reset during a request is not lost: a reply to an older request fails <code>seq == resetSeq</code> and is ignored. Otherwise a stale "disarmed" could switch off a board that had just re-armed.</li>
+<li>On the server, <code>reset:true</code> sets <code>desired</code> back to <code>armed</code> before replying.</li>
+</ul>
+<div class="excerpt"><div class="src">server/src/routes/device.js (lines 58&ndash;61)</div><pre><code>// reset:true = the board just booted (or re-armed itself): a reboot always means armed, so forget any 'disarmed'.
+const device = await touchDevice(deviceId, { rssi, state, ...(reset ? { desired: 'armed' } : {}) });
+// The reply is how the S3 hears arm/disarm: it polls, so the server never needs the board's IP.
+res.json({ ok: true, lastSeen: device.lastSeen, desired: device.desired });</code></pre></div>
+</div>
+
+<h3 id="s8-safe">8.5 Safe defaults</h3>
+<table>
+<thead><tr><th>Situation</th><th>Behaviour</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Power on or restart</td><td>Always arms, and resets the wish to armed</td><td>A forgotten disarm must not survive.</td></tr>
+<tr><td>Disarmed, and no valid server reply for 30 s</td><td>Re-arms by itself</td><td>If the board cannot hear the owner, it protects.</td></tr>
+<tr><td>Server unreachable while armed</td><td>Keeps watching, buzzing and calling the camera</td><td>The server is only an observer.</td></tr>
+<tr><td>Disarm clicked while the S3 is offline</td><td>Refused with 409; the button is disabled</td><td>A forgotten click must not take effect whenever the board returns.</td></tr>
+<tr><td>Arm clicked while offline</td><td>Accepted by the server (the button itself is disabled)</td><td>Arming is the safe direction.</td></tr>
+</tbody>
+</table>
+<div class="excerpt"><div class="src">server/src/routes/dashboard.js (lines 92&ndash;96)</div><pre><code>const current = await Device.findOne({ deviceId }).lean();
+// Disarm is refused while the board is offline: otherwise a forgotten click would take effect whenever it
+// reconnects. Arm is always allowed (it is the safe direction).
+if (desired === 'disarmed' &amp;&amp; !isOnline(deviceId, current?.lastSeen)) throw bad('The board is offline; it cannot be disarmed', 409);
+const device = await Device.findOneAndUpdate({ deviceId }, { $set: { desired } }, { upsert: true, returnDocument: 'after' });</code></pre></div>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 214&ndash;223)</div><pre><code>// Dashboard commands (level-triggered: we compare the wish with what we are doing, so a missed poll costs nothing)
+uint8_t want = serverDesired;
+if (want == 2 &amp;&amp; !disarmed) doDisarm();
+else if (want == 1 &amp;&amp; disarmed) doArm();
+
+// Safe default: disarmed but the server has been silent for 30 s -&gt; arm again, without waiting for it.
+if (disarmed &amp;&amp; millis() - lastReplyMs &gt; SAFE_REARM_MS) {
+  Serial.println("No server reply for 30 s while disarmed -&gt; re-arming");
+  armAndTellServer();
+}</code></pre></div>
+<p>These commands are <dfn>level-triggered</dfn>: the board repeatedly compares what is wanted with what it is doing, rather than reacting once to a one-time order. A missed message therefore costs only a few seconds.</p>
+<p><strong>One edge case:</strong> "offline" means 15 s of silence. If you click Disarm in the first seconds after the board loses WiFi, the server still believes it is online and stores the wish. If the board returns without restarting, it will then disarm.</p>
+
+<h3 id="s8-cores">8.6 Two processor cores</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The ESP32-S3 has two <dfn>cores</dfn>, like two workers. One only watches the beam. The other makes the phone calls. If a call hangs because the laptop is off, the watcher does not notice.</p>
+</div>
+<figure>
+<svg viewBox="0 0 760 175" role="img" aria-label="Two cores and shared variables">
+<defs><marker id="co" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="1.8"><rect x="10" y="20" width="220" height="135" rx="8"/><rect x="530" y="20" width="220" height="135" rx="8"/><rect x="290" y="20" width="180" height="135" rx="4" stroke-dasharray="6 4"/></g>
+<g stroke="#000" stroke-width="1.4" fill="none"><path d="M230 65H290" marker-end="url(#co)"/><path d="M470 65H530" marker-end="url(#co)"/><path d="M530 120H470" marker-end="url(#co)"/><path d="M290 120H230" marker-end="url(#co)"/></g>
+<g font-size="12" text-anchor="middle">
+<text x="120" y="42" font-weight="700">Core 0: serverTask</text><text x="120" y="70">every 3 s: send state</text><text x="120" y="90">read the reply</text><text x="120" y="125">never touches hardware</text>
+<text x="640" y="42" font-weight="700">Core 1: loop()</text><text x="640" y="70">reads the light sensor</text><text x="640" y="90">drives laser and buzzer</text><text x="640" y="110">calibrates, arms, disarms</text>
+<text x="380" y="42" font-weight="700">Shared variables</text><text x="380" y="62">serverDesired</text><text x="380" y="80">lastReplyMs</text><text x="380" y="117">armed, alarmOn,</text><text x="380" y="135">disarmed, resetSeq</text>
+</g>
+</svg>
+<figcaption>Figure 12. Each shared value has one writer for normal operation; the other side only reads it.</figcaption>
+</figure>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><dfn>FreeRTOS</dfn> is the small operating system inside the chip's software that can run several <dfn>tasks</dfn> side by side. The check-in is started as a task pinned to core 0, with 8192 bytes of working memory and low priority:</p>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 180&ndash;181)</div><pre><code>lastReplyMs = millis();
+xTaskCreatePinnedToCore(serverTask, "server", 8192, NULL, 1, NULL, 0);   // core 0: network polling</code></pre></div>
+<p><code>volatile</code> tells the compiler that a value can change at any moment from elsewhere, so it must be read afresh each time. <code>loop()</code> also writes <code>serverDesired</code> (to 0) on a reset; apart from that, writers are separate. No locks are used.</p>
+<p>The separation covers the <em>check-in only</em>. The camera trigger and event posts are made by <code>loop()</code> itself and can hold it up for a few seconds at the moment of a trip, a disarm or a calibration (section 9).</p>
+</div>
+
+<h3 id="s8-button">8.7 What the button shows</h3>
+<table class="small">
+<thead><tr><th>Situation</th><th>Button</th><th>Note shown</th></tr></thead>
+<tbody>
+<tr><td>Online, armed</td><td>Disarm</td><td>none</td></tr>
+<tr><td>Online, alarm</td><td>Silence and disarm</td><td>none</td></tr>
+<tr><td>Online, wish differs from state</td><td>the opposite action</td><td>Waiting for the board…</td></tr>
+<tr><td>Online, "not armed"</td><td>Disarm</td><td>Beam not detected; aim, then Disarm and Arm</td></tr>
+<tr><td>Offline</td><td>disabled</td><td>Cannot be changed, or "re-arms itself within 30 s"</td></tr>
+</tbody>
+</table>
+<p>These rules are in <code>client/src/lib/alarmControl.js</code> and have their own tests.</p>
+</section>
+
+<section class="chapter" id="s9">
+<h2>9. Firmware code walkthrough</h2>
+<p>Both sketches have the same skeleton: <code>setup()</code> runs once at power-on, then <code>loop()</code> runs again and again for ever. A <dfn>function</dfn> is a named block of instructions. A <dfn>pin</dfn> (<dfn>GPIO</dfn>) is a metal contact the program can switch on or off, or read. <dfn>Serial Monitor</dfn> is a text window on the computer connected by USB, used to watch and command the board.</p>
+
+<h3 id="s9-secrets">9.1 Why secrets.h exists</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Passwords are kept on a separate sheet that is never photocopied. The program says "look on that sheet".</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Each sketch includes <code>secrets.h</code>, which git ignores; only the template is shared. It also means the server address is one line to change.</p>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/secrets.example.h (lines 3&ndash;5)</div><pre><code>#define WIFI_SSID    "your-2.4GHz-wifi-name"
+#define WIFI_PASS    "your-wifi-password"
+#define TRIGGER_KEY  "long-random-string-same-as-in-the-CAM-sketch"</code></pre></div>
+<p>The template also defines <code>CAM_IP_MANUAL</code>, <code>SERVER_HOST</code>, <code>SERVER_PORT</code> and <code>DEVICE_KEY</code>. <code>TRIGGER_KEY</code> must match in both sketches. The values are built into the uploaded program, so someone holding the board could extract them.</p>
+</div>
+
+<h3 id="s9-s3">9.2 laser_alarm_wifi.ino (ESP32-S3)</h3>
+<figure><svg viewBox="0 0 760 362" role="img" aria-label="Figure 13. The S3 sketch."><defs><marker id="g8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><rect x="20" y="4" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="21.5" text-anchor="middle" font-size="12" >setup(): pins, serial, WiFi, calibrate(), start</text><text x="210" y="36.5" text-anchor="middle" font-size="12" >serverTask on core 0</text><path d="M210 46V66" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><rect x="20" y="66" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="83.5" text-anchor="middle" font-size="12" >loop(): handle 'r' from the Serial Monitor</text><path d="M210 93V113" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><rect x="20" y="113" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="130.5" text-anchor="middle" font-size="12" >loop(): apply the dashboard's wish (disarm or arm)</text><path d="M210 140V160" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><rect x="20" y="160" width="380" height="27" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="177.5" text-anchor="middle" font-size="12" >Disarmed with no server reply for 30 s?</text><path d="M400 173.5H480" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><text x="440" y="168.5" text-anchor="middle" font-size="12" >yes</text><rect x="480" y="160" width="270" height="27" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="177.5" text-anchor="middle" font-size="12" >armAndTellServer()</text><path d="M210 187V207" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><text x="220" y="201" font-size="12">no</text><rect x="20" y="207" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="224.5" text-anchor="middle" font-size="12" >Read the light sensor (skipped when disarmed)</text><path d="M210 234V254" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><rect x="20" y="254" width="380" height="42" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="279" text-anchor="middle" font-size="12" >Armed, no alarm yet, and 3 low readings in a row?</text><path d="M400 275H480" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><text x="440" y="270" text-anchor="middle" font-size="12" >yes</text><rect x="480" y="254" width="270" height="42" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="271.5" text-anchor="middle" font-size="12" >Latch alarm, buzzer on, call camera,</text><text x="615" y="286.5" text-anchor="middle" font-size="12" >post "tripped"</text><path d="M210 296V316" stroke="#000" stroke-width="1.4" marker-end="url(#g8)"/><text x="220" y="310" font-size="12">no</text><rect x="20" y="316" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="333.5" text-anchor="middle" font-size="12" >Beep if alarm is on; print status every 200 ms; wait</text><text x="210" y="348.5" text-anchor="middle" font-size="12" >5 ms; repeat</text></svg><figcaption>Figure 13. The S3 sketch.</figcaption></figure>
+
+<h4>Pins and settings</h4>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 14&ndash;19)</div><pre><code>const int LASER_PIN  = 11;
+const int LDR_PIN    = 2;
+const int BUZZER_PIN = 10;
+
+const int MIN_GAP    = 300;   // beam must read at least this much above ambient (0-4095 scale)
+const int TRIP_COUNT = 3;     // consecutive low readings needed to trip</code></pre></div>
+<p>GPIO 11 switches the laser, GPIO 2 reads the light sensor (<dfn>LDR</dfn>, a light-dependent resistor module), GPIO 10 drives the buzzer through a transistor.</p>
+
+<h4>readAvg(): steady readings</h4>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 41&ndash;45)</div><pre><code>int readAvg() {
+  long sum = 0;
+  for (int i = 0; i &lt; 8; i++) { sum += analogRead(LDR_PIN); delay(1); }
+  return sum / 8;
+}</code></pre></div>
+<p>One electrical reading jitters. Averaging 8 readings taken 1 ms apart smooths it. The <dfn>ADC</dfn> (analogue-to-digital converter) turns a voltage into a number from 0 to 4095 (12 bits). The pin must belong to the first converter (ADC1), because the second does not work while WiFi is on.</p>
+
+<h4>connectWifi()</h4>
+<p>Tries for at most 15 s, then carries on. An alarm without a network is better than no alarm. On success it announces itself by name with mDNS. The sketch has no explicit reconnect code of its own.</p>
+
+<h4>calibrate(): learning the room</h4>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Rooms differ and daylight changes, so a fixed number would not work. The board looks with the laser off ("how bright is the room?"), then with it on ("how bright is the beam?"), and draws the line halfway.</p>
+</div>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 149&ndash;167)</div><pre><code>digitalWrite(LASER_PIN, LOW);      // measure room light only
+delay(600);
+int ambient = readAvg();
+
+digitalWrite(LASER_PIN, HIGH);     // measure with the laser on the LDR
+delay(600);
+int beam = readAvg();
+
+threshold = (ambient + beam) / 2;  // trip point halfway between the two
+Serial.printf("Ambient=%d  Beam=%d  Threshold=%d\n", ambient, beam, threshold);
+
+if (beam - ambient &lt; MIN_GAP) {
+  armed = false;
+  Serial.println("WARNING: beam not detected. Aim the laser at the LDR, shade the LDR from room light, then type r.");
+} else {
+  armed = true;
+  Serial.println("Armed. Break the beam to test.");
+  postEvent("armed");
+}</code></pre></div>
+<figure>
+<svg viewBox="0 0 760 120" role="img" aria-label="Calibration number line">
+<path d="M30 60H730" stroke="#000" stroke-width="2"/>
+<g stroke="#000" stroke-width="2"><path d="M30 52V68M168 45V75M542 45V75M730 52V68"/><path d="M355 30V90" stroke-dasharray="5 3"/></g>
+<g font-size="12" text-anchor="middle"><text x="30" y="88">0</text><text x="730" y="88">4095</text><text x="168" y="36">ambient (laser off)</text><text x="168" y="92">example: 800</text><text x="542" y="36">beam (laser on)</text><text x="542" y="92">example: 3000</text><text x="355" y="20" font-weight="700">threshold: 1900</text><text x="261" y="110">below the line = beam broken</text><text x="540" y="110">above = beam present</text></g>
+</svg>
+<figcaption>Figure 14. Calibration, with made-up example numbers.</figcaption>
+</figure>
+<ul>
+<li><strong>600 ms waits</strong> let the sensor settle after the laser changes.</li>
+<li><strong>Threshold halfway</strong> leaves the largest margin on both sides.</li>
+<li><strong>Minimum gap 300:</strong> if the beam is not at least this much brighter than the room, the line would be lost in noise (laser mis-aimed, room too bright, or sensor fault). The board refuses to arm and says so. A badly behaving sensor therefore shows up as "not armed" or as false trips.</li>
+<li>WiFi is connected before calibrating, so its electrical effect on readings is included.</li>
+<li>On success it posts an <code>armed</code> event.</li>
+</ul>
+
+<h4>The trip rule: three low readings, and a latch</h4>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 227&ndash;239)</div><pre><code>if (armed) {
+  lowCount = (v &lt; threshold) ? lowCount + 1 : 0;   // debounce: need several low readings in a row
+  if (!alarmOn &amp;&amp; lowCount &gt;= TRIP_COUNT) {
+    alarmOn = true;
+    Serial.println("INTRUDER: beam broken!");
+    digitalWrite(BUZZER_PIN, HIGH);                // start the buzzer before the network call
+    triggerCamera();                               // camera first: the intruder must be in frame
+    postEvent("tripped");                          // then tell the server (the server pairs it with the photo)
+  }
+}
+
+// Latched alarm: beeps twice a second until you disarm from the dashboard or re-arm with 'r'
+digitalWrite(BUZZER_PIN, (alarmOn &amp;&amp; ((millis() / 250) % 2 == 0)) ? HIGH : LOW);</code></pre></div>
+<ul>
+<li><strong><dfn>Debounce</dfn>:</strong> one odd reading (electrical noise, a flicker) must not set off the alarm. Any good reading resets the count. Three loops take only a fraction of a second, so a person cannot slip through.</li>
+<li><strong><dfn>Latch</dfn>:</strong> once tripped the alarm stays on even if the beam returns; an intruder walks through in a moment. <code>!alarmOn</code> ensures the camera and server are called once.</li>
+<li><strong>Order:</strong> buzzer (instant, needs no network), camera (the intruder must still be in view), then the server.</li>
+<li><strong>Buzzer:</strong> the last line switches it 250 ms on, 250 ms off. While the two network calls are running, the loop is paused there, so the buzzer sounds continuously until they finish.</li>
+</ul>
+
+<h4>findCamera() and triggerCamera()</h4>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 79&ndash;87)</div><pre><code>HTTPClient http;
+String url = "http://" + camIP.toString() + "/trigger?key=" + TRIGGER_KEY;
+http.setConnectTimeout(1000);
+http.setTimeout(1500);
+http.begin(url);
+int code = http.GET();
+Serial.printf("Camera trigger HTTP status: %d\n", code);
+http.end();
+if (code != 200) camKnown = false;     // look for the camera again next time</code></pre></div>
+<p>The camera is found by name (or <code>CAM_IP_MANUAL</code>) and the address remembered; a failed call makes the S3 search again next time. Short <dfn>timeouts</dfn> (how long to wait before giving up: 1 s to connect, 1.5 s for a reply) limit how long a missing camera can stall the loop.</p>
+
+<h4>postJson(), postEvent(), stateName()</h4>
+<p><code>postJson</code> sends text to the server with the device key and the same short timeouts. A failure is only printed. <code>postEvent</code> builds the small JSON message; <code>stateName</code> turns the three true/false values into one word, with alarm taking priority.</p>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 112&ndash;114)</div><pre><code>const char* stateName() {
+  return alarmOn ? "alarm" : (disarmed ? "disarmed" : (armed ? "armed" : "not armed"));
+}</code></pre></div>
+
+<h4>serverTask(): the check-in on core 0</h4>
+<p>Every 3 s it sends signal strength, state and possibly the reset flag, then searches the reply text for the word <code>desired</code>. Searching text avoids a JSON library for a reply with one value of interest. It prints only when the link is gained or lost. See section 8.</p>
+
+<h4>setup(), doDisarm(), doArm(), armAndTellServer()</h4>
+<div class="excerpt"><div class="src">firmware/laser_alarm_wifi/laser_alarm_wifi.ino (lines 184&ndash;206)</div><pre><code>void doDisarm() {
+  Serial.println("Dashboard: DISARM (laser off, beam ignored)");
+  disarmed = true;
+  armed = false;
+  alarmOn = false;
+  lowCount = 0;
+  digitalWrite(LASER_PIN, LOW);
+  digitalWrite(BUZZER_PIN, LOW);
+  postEvent("disarmed");
+}
+
+// Re-arming always re-calibrates: the laser was off, and the room light may have changed.
+void doArm() {
+  Serial.println("Dashboard: ARM -&gt; re-calibrating");
+  calibrate();
+}
+
+// Reboot-equivalent: from now on tell the server to forget 'disarmed'.
+void armAndTellServer() {
+  serverDesired = 0;
+  resetSeq = resetSeq + 1;
+  calibrate();
+}</code></pre></div>
+<p><code>setup()</code> sets the buzzer off first, calibrates, and only then starts the task. Disarming turns the laser off and clears any alarm. Arming <em>always</em> re-calibrates, since the light may have changed. <code>armAndTellServer()</code> behaves like a restart.</p>
+
+<h4>Serial commands and output</h4>
+<p>One command: <code>r</code> re-calibrates and re-arms. A status line such as <code>value=&lt;n&gt;  threshold=&lt;n&gt;  armed</code> is printed five times a second.</p>
+
+<h3 id="s9-cam">9.3 esp32cam_wifi_trigger.ino (ESP32-CAM)</h3>
+<figure><svg viewBox="0 0 760 347" role="img" aria-label="Figure 15. The camera sketch."><defs><marker id="g9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><rect x="20" y="4" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="21.5" text-anchor="middle" font-size="12" >setup(): start the camera</text><path d="M210 31V51" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><rect x="20" y="51" width="380" height="27" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="68.5" text-anchor="middle" font-size="12" >Camera started?</text><path d="M400 64.5H480" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><text x="440" y="59.5" text-anchor="middle" font-size="12" >no</text><rect x="480" y="51" width="270" height="27" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="68.5" text-anchor="middle" font-size="12" >Stop here; loop() only sleeps</text><path d="M210 78V98" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><text x="220" y="92" font-size="12">yes</text><rect x="20" y="98" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="115.5" text-anchor="middle" font-size="12" >Connect WiFi (waits until it succeeds), name</text><text x="210" y="130.5" text-anchor="middle" font-size="12" >espcam.local</text><path d="M210 140V160" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><rect x="20" y="160" width="380" height="42" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="177.5" text-anchor="middle" font-size="12" >Start web server, upload a "boot" photo, send a</text><text x="210" y="192.5" text-anchor="middle" font-size="12" >heartbeat</text><path d="M210 202V222" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><rect x="20" y="222" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="239.5" text-anchor="middle" font-size="12" >loop(): answer web requests</text><path d="M210 249V269" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><rect x="20" y="269" width="380" height="27" rx="14" fill="#fff" stroke="#000" stroke-width="2.2"/><text x="210" y="286.5" text-anchor="middle" font-size="12" >Trigger flag set and 30 s cooldown over?</text><path d="M400 282.5H480" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><text x="440" y="277.5" text-anchor="middle" font-size="12" >yes</text><rect x="480" y="269" width="270" height="27" rx="4" fill="#fff" stroke="#000" stroke-dasharray="5 3"/><text x="615" y="286.5" text-anchor="middle" font-size="12" >Capture, upload, start new cooldown</text><path d="M210 296V316" stroke="#000" stroke-width="1.4" marker-end="url(#g9)"/><text x="220" y="310" font-size="12">no</text><rect x="20" y="316" width="380" height="27" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="210" y="333.5" text-anchor="middle" font-size="12" >Every 30 s send a heartbeat; check for 'p'; repeat</text></svg><figcaption>Figure 15. The camera sketch.</figcaption></figure>
+
+<h4>Camera pins and initCamera()</h4>
+<p>The 16 <code>#define</code> lines give names to the fixed wiring of the "AI-Thinker" camera board.</p>
+<div class="excerpt"><div class="src">firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino (lines 62&ndash;68)</div><pre><code>config.xclk_freq_hz = 20000000;
+config.pixel_format = PIXFORMAT_JPEG;
+config.grab_mode    = CAMERA_GRAB_LATEST;
+config.fb_location  = CAMERA_FB_IN_PSRAM;
+config.frame_size   = FRAMESIZE_SVGA;   // 800x600 keeps uploads small and fast
+config.jpeg_quality = 12;               // 0-63, lower = better quality
+config.fb_count     = 1;</code></pre></div>
+<p>The camera produces JPEG itself. <code>SVGA</code> (800×600) keeps uploads small; quality 12 is a good compromise (lower number = better). The picture is held in <dfn>PSRAM</dfn>, extra memory on the board, and "grab latest" prefers a fresh frame. If starting fails, an error code is printed.</p>
+
+<h4>ensureWifi() and setup()</h4>
+<p><code>ensureWifi()</code> reconnects, waiting up to 10 s, before an upload. In <code>setup()</code>, WiFi power saving is switched off so incoming requests are answered quickly. Unlike the S3, the camera waits indefinitely for WiFi: without a network it has nothing to do.</p>
+
+<h4>handleTrigger(): flag now, work later</h4>
+<div class="excerpt"><div class="src">firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino (lines 139&ndash;146)</div><pre><code>void handleTrigger() {
+  if (server.arg("key") != TRIGGER_KEY) {
+    server.send(401, "text/plain", "unauthorized");
+    return;
+  }
+  triggerRequested = true;
+  server.send(200, "text/plain", "OK");
+}</code></pre></div>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A waiter says "right away" and only then goes to the kitchen. The S3 is not kept waiting for several seconds while a photo is uploaded; it would give up and think the camera was missing.</p>
+</div>
+
+<h4>loop(): cooldown</h4>
+<div class="excerpt"><div class="src">firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino (lines 177&ndash;189)</div><pre><code>if (triggerRequested) {
+  triggerRequested = false;
+  bool cooledDown = !hasShot || (millis() - lastShot &gt; COOLDOWN_MS);
+  if (cooledDown) {
+    Serial.println("Trigger received -&gt; taking photo");
+    bool ok = sendPhoto("trigger");
+    Serial.println(ok ? "Uploaded" : "Upload failed");
+    hasShot = true;
+    lastShot = millis();
+  } else {
+    Serial.println("Trigger ignored (cooldown)");
+  }
+}</code></pre></div>
+<p>A <dfn>cooldown</dfn> is a rest period: at most one triggered photo (and so one alert) per 30 s. <code>hasShot</code> lets the very first trigger through. The rest period starts after the upload ends, even if it failed. An ignored trigger was already answered <code>OK</code>.</p>
+
+<h4>sendPhoto(): capture first, upload second</h4>
+<div class="excerpt"><div class="src">firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino (lines 93&ndash;96)</div><pre><code>camera_fb_t* fb = esp_camera_fb_get();
+if (fb) esp_camera_fb_return(fb);
+fb = esp_camera_fb_get();
+if (!fb) { Serial.println("Capture failed"); return false; }</code></pre></div>
+<div class="excerpt"><div class="src">firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino (lines 108&ndash;119)</div><pre><code>String path = String("/api/photos?deviceId=cam1&amp;reason=") + reason;
+http.begin(client, SERVER_HOST, SERVER_PORT, path);
+http.addHeader("Content-Type", "image/jpeg");
+http.addHeader("x-device-key", DEVICE_KEY);
+http.setConnectTimeout(5000);
+http.setTimeout(10000);
+
+int code = http.POST(fb-&gt;buf, fb-&gt;len);
+Serial.printf("HTTP status: %d\n", code);
+http.end();
+esp_camera_fb_return(fb);
+return code == 201;</code></pre></div>
+<ul>
+<li>The stored old frame is thrown away so the picture shows <em>now</em>.</li>
+<li>The photo is taken before any network work, so slow WiFi cannot make it miss the intruder.</li>
+<li>The raw bytes are the whole request body; headers say they are a JPEG and carry the device key. <code>deviceId</code> and <code>reason</code> are in the address.</li>
+<li>Success means status 201. The memory is always handed back; a failed upload is not retried.</li>
+<li>Reasons: <code>trigger</code> (alarm), <code>boot</code> (start-up self-test), <code>manual</code> (typed <code>p</code>, which ignores the cooldown). Only <code>trigger</code> raises an alarm on its own.</li>
+</ul>
+
+<h4>Boot photo and sendHeartbeat()</h4>
+<p>The start-up photo proves camera, WiFi, key and server address in one go: the Serial Monitor shows <code>Boot test uploaded</code>. <code>sendHeartbeat()</code> reports <code>"state":"ready"</code> every 30 s and is postponed if a trigger is waiting.</p>
+<p><strong>One job at a time:</strong> while uploading, the camera cannot answer web requests. An S3 call made then may time out.</p>
+</section>
+
+<section class="chapter" id="s10">
+<h2>10. Simulator and testing</h2>
+<h3 id="s10-why">10.1 Why we built a fake device</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A <dfn>simulator</dfn> is a stand-in, like a crash-test dummy. It sends the server the same messages the boards would, so the software can be tried without wires or a laser, and any order of events can be produced on demand.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>scripts/simulate-device.js</code>, run from <code>server/</code> with <code>npm run sim -- &lt;command&gt;</code>. It reads <code>DEVICE_KEY</code> from <code>.env</code> and talks to <code>http://localhost:5000</code> (or <code>SERVER_URL</code>). <strong>Run this way it writes into your real database and <code>uploads/</code></strong>, and a <code>trigger</code> photo can send a real email.</p>
+<table class="small">
+<thead><tr><th>Command</th><th>What it does</th><th>What it proves</th></tr></thead>
+<tbody>
+<tr><td><code>trip</code></td><td>heartbeat, <code>tripped</code> event, 2 s pause, <code>trigger</code> photo</td><td>Pairing when the event is first; alert pipeline</td></tr>
+<tr><td><code>trip-photo-first</code></td><td>heartbeat, photo, 1 s pause, event</td><td>Pairing in the other (likely real) order</td></tr>
+<tr><td><code>heartbeat [id]</code></td><td>one heartbeat (always says <code>armed</code>)</td><td>Key accepted; device shows online</td></tr>
+<tr><td><code>event &lt;type&gt; [id]</code></td><td>one event</td><td>Event storage and live update</td></tr>
+<tr><td><code>photo [path] [reason]</code></td><td>uploads a JPEG; default reason <code>manual</code></td><td>Upload checks; a plain test sends no alarm email</td></tr>
+<tr><td><code>s3</code></td><td>behaves like the S3 until stopped</td><td>Arm/disarm without hardware</td></tr>
+</tbody>
+</table>
+<p><strong>The embedded test JPEG.</strong> A real 64×48 picture (grey, with the word TEST) is written into the script as base64, so no picture file is needed and the dashboard has something to show.</p>
+<p><strong>The <code>s3</code> mode</strong> copies the firmware's rules: report state every 3 s, send <code>reset:true</code> until answered, follow <code>desired</code>, post <code>armed</code>/<code>disarmed</code> events, and re-arm after 30 s without a reply. It does not imitate calibration, the laser or alarms.</p>
+<div class="excerpt"><div class="src">scripts/simulate-device.js (lines 39&ndash;66)</div><pre><code>async function runS3() {
+  let state = 'armed';
+  let needReset = true;
+  let lastReply = Date.now();
+  const post = (path, body) =&gt; fetch(BASE + path, { ...json(body), headers: { 'Content-Type': 'application/json', 'x-device-key': KEY } });
+  console.log('Simulated S3 running (Ctrl-C to stop). Armed.');
+  for (;;) {
+    try {
+      const res = await post('/api/heartbeat', { deviceId: 's3', rssi: -58, state, ...(needReset ? { reset: true } : {}) });
+      const data = res.ok ? await res.json() : null;
+      if (data?.desired === 'armed' || data?.desired === 'disarmed') {
+        lastReply = Date.now();
+        needReset = false;
+        if (data.desired !== (state === 'disarmed' ? 'disarmed' : 'armed')) {
+          state = data.desired;
+          console.log('Dashboard:', state === 'disarmed' ? 'DISARM' : 'ARM');
+          await post('/api/events', { deviceId: 's3', sensor: 'laser', type: state }).catch(() =&gt; {});
+        }
+      }
+    } catch { /* server down: keep going */ }
+    if (state === 'disarmed' &amp;&amp; Date.now() - lastReply &gt; 30_000) {
+      state = 'armed';
+      needReset = true;
+      console.log('No server reply for 30 s while disarmed -&gt; re-arming');
+    }
+    await sleep(3000);
+  }
+}</code></pre></div>
+</div>
+
+<h3 id="s10-output">10.2 Example output</h3>
+<p>Captured while writing this document, against a temporary server with a throwaway database; identifiers shortened.</p>
+<pre>$ npm run sim -- trip
+heartbeat  200 {"ok":true,"lastSeen":"&lt;ISO_TIME&gt;","desired":"armed"}
+event      201 {"deviceId":"s3","sensor":"laser","type":"tripped","photoId":null,"_id":"&lt;E1&gt;",...}
+photo      201 {"photoId":"&lt;P1&gt;","eventId":"&lt;E1&gt;"}          &lt;- photo claimed the event
+
+$ npm run sim -- trip-photo-first
+heartbeat  200 {"ok":true,"lastSeen":"&lt;ISO_TIME&gt;","desired":"armed"}
+photo      201 {"photoId":"&lt;P2&gt;","eventId":null}            &lt;- nothing to claim yet
+event      201 {"_id":"&lt;E2&gt;",...,"photoId":"&lt;P2&gt;",...}       &lt;- event claimed the photo
+
+$ npm run sim -- photo
+photo      201 {"photoId":"&lt;P3&gt;","eventId":null}            &lt;- manual photos never pair
+
+$ npm run sim -- s3          (while Disarm, then Arm, were requested)
+Simulated S3 running (Ctrl-C to stop). Armed.
+Dashboard: DISARM
+Dashboard: ARM</pre>
+
+<h3 id="s10-auto">10.3 Automated tests</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>An <dfn>automated test</dfn> is a program that uses our program and checks the answers. Ours work in a rehearsal room: a spare database, a spare photo folder, a fake post office and a fake Google. The rehearsal cannot send you an email or touch your photos.</p>
+</div>
+<figure>
+<svg viewBox="0 0 760 190" role="img" aria-label="Test isolation">
+<defs><marker id="te" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="1.5"><rect x="10" y="65" width="150" height="55" rx="6"/><rect x="280" y="65" width="190" height="55" rx="6" stroke-width="2.4"/><rect x="560" y="5" width="190" height="38" rx="4"/><rect x="560" y="53" width="190" height="38" rx="4"/><rect x="560" y="101" width="190" height="38" rx="4"/><rect x="560" y="149" width="190" height="38" rx="4"/><path d="M160 92H280" marker-end="url(#te)"/><path d="M470 75L560 24" marker-end="url(#te)"/><path d="M470 85L560 72" marker-end="url(#te)"/><path d="M470 100L560 120" marker-end="url(#te)"/><path d="M470 112L560 168" marker-end="url(#te)"/></g>
+<g font-size="12" text-anchor="middle"><text x="85" y="97">test program</text><text x="220" y="85">HTTP</text><text x="375" y="87" font-weight="700">real server, child process</text><text x="375" y="106">random free port</text><text x="655" y="29">database intrusion_test_&lt;random&gt;</text><text x="655" y="77">temporary uploads folder</text><text x="655" y="125">fake mail (SMTP) server</text><text x="655" y="173">fake Apps Script</text></g>
+</svg>
+<figcaption>Figure 16. What a server test talks to.</figcaption>
+</figure>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>server/test/harness.js</code> starts the actual server as a separate process with a hand-built set of settings and <em>no</em> <code>.env</code> file. It refuses any database name without the test prefix, and drops only such databases afterwards.</p>
+<div class="excerpt"><div class="src">server/test/harness.js (lines 56&ndash;65)</div><pre><code>const child = spawn(process.execPath, ['src/index.js'], {
+  cwd: SERVER_DIR,
+  env: {
+    PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
+    PORT: String(port), MONGO_URI: mongoUri, DEVICE_KEY: deviceKey, DEVICE_IDS: 's3,cam1',
+    UPLOAD_DIR: uploadDir, JWT_SECRET: crypto.randomBytes(24).toString('hex'),
+    DRIVE_FORWARD_DELAY_MS: '150', ...env,
+  },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});</code></pre></div>
+<p>Run with <code>npm test</code> in <code>server/</code> (needs the local MongoDB) and in <code>client/</code>. Result when this document was written: <strong>server 18 of 18 passed, client 16 of 16 passed.</strong></p>
+<table class="small">
+<thead><tr><th>Group</th><th>Tests</th><th>What is verified</th></tr></thead>
+<tbody>
+<tr><td><code>mailer.test.js</code> (no database)</td><td>1</td><td>Subject and dashboard link correct; password not in the message.</td></tr>
+<tr><td><code>alerts.test.js</code></td><td>8</td><td>One email in either arrival order; lost event still emails; boot/manual never email; mail login rejected: Google asked to email and password not logged; not configured: Google emails; a second alarm inside the minimum gap is limited, even after a restart; daily cap.</td></tr>
+<tr><td><code>arm.test.js</code></td><td>9</td><td>Login required (device key not enough); bad input 400/415; default armed; reply carries the wish; reset returns to armed; reset must be true/false; offline disarm 409 while arm allowed; 15 s online window; the simulator follows the button.</td></tr>
+<tr><td><code>merge.test.js</code></td><td>8</td><td>Both arrival orders, crossed messages, stale message cannot erase a photo, duplicates collapse, ordering, reconnect refetch, events and photos kept distinct.</td></tr>
+<tr><td><code>alarmControl.test.js</code></td><td>8</td><td>No button for the camera; labels and notes for armed, waiting (both directions), disarmed, beam not detected, alarm, offline.</td></tr>
+</tbody>
+</table>
+<p><strong>Not covered by automated tests:</strong> the firmware, the visual page, login limits, the photo file route, most device input validation, timeline paging, Socket.IO delivery and the offline watcher. Real Gmail and Google are never contacted.</p>
+<p>Two helper scripts support manual checks: <code>npm run test-email</code> sends one real mail; <code>npm run watch -- &lt;USERNAME&gt;</code> prints the live messages.</p>
+</div>
+</section>
+
+<section class="chapter" id="s11">
+<h2>11. File-by-file map</h2>
+<p>A <dfn>repository</dfn> is the project folder tracked by git.</p>
+<table class="small">
+<thead><tr><th>File or folder</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>CLAUDE.md</code>, <code>README.md</code></td><td>Project notes (design, status, roadmap) and setup instructions</td></tr>
+<tr><td><code>.gitignore</code>, <code>.gitattributes</code></td><td>Keeps secrets, photos and built files out of git; line-ending handling</td></tr>
+<tr><td colspan="2"><strong>firmware/</strong></td></tr>
+<tr><td><code>laser_alarm_wifi/laser_alarm_wifi.ino</code></td><td>S3 program</td></tr>
+<tr><td><code>esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino</code></td><td>Camera program</td></tr>
+<tr><td><code>*/secrets.example.h</code></td><td>Templates for the private <code>secrets.h</code></td></tr>
+<tr><td colspan="2"><strong>server/</strong></td></tr>
+<tr><td><code>package.json</code>, <code>.env.example</code></td><td>Commands and libraries; settings template</td></tr>
+<tr><td><code>src/index.js</code></td><td>Start-up: folder, database, live channel, watcher, listen</td></tr>
+<tr><td><code>src/app.js</code></td><td>Assembles routes, serves the dashboard, handles errors</td></tr>
+<tr><td><code>src/config.js</code></td><td>Reads and checks settings</td></tr>
+<tr><td><code>src/realtime.js</code></td><td>Socket.IO with cookie check</td></tr>
+<tr><td><code>src/auth/password.js</code></td><td>scrypt hashing and checking</td></tr>
+<tr><td><code>src/middleware/</code></td><td><code>deviceAuth.js</code> (board key), <code>rateLimit.js</code>, <code>requireUser.js</code> (cookie)</td></tr>
+<tr><td><code>src/models/</code></td><td>Event, Photo, Device, User; <code>index.js</code> gathers them</td></tr>
+<tr><td><code>src/routes/</code></td><td><code>device.js</code> (boards), <code>auth.js</code> (login), <code>dashboard.js</code> (reading, arm/disarm, photos)</td></tr>
+<tr><td><code>src/services/alerts.js</code></td><td>Alarm rule, rate limit, email then Drive</td></tr>
+<tr><td><code>src/services/mailer.js</code>, <code>driveForward.js</code></td><td>Send the email; forward to Apps Script</td></tr>
+<tr><td><code>src/services/presence.js</code>, <code>deviceStatus.js</code></td><td>Online rules; publish status and watch for silence</td></tr>
+<tr><td><code>src/services/shapes.js</code>, <code>lanUrls.js</code></td><td>One data shape for REST and live; list the laptop's addresses</td></tr>
+<tr><td><code>scripts/</code></td><td><code>create-admin.js</code>, <code>prompt.js</code> (hidden typing), <code>test-email.js</code>, <code>watch-live.js</code></td></tr>
+<tr><td><code>test/</code></td><td><code>harness.js</code> and the three test files</td></tr>
+<tr><td><code>uploads/</code> (not in git)</td><td>Photos</td></tr>
+<tr><td colspan="2"><strong>client/</strong></td></tr>
+<tr><td><code>index.html</code>, <code>vite.config.js</code></td><td>Page shell; build and development settings</td></tr>
+<tr><td><code>components.json</code>, <code>jsconfig.json</code>, <code>.oxlintrc.json</code></td><td>shadcn settings, import shortcut, code checker</td></tr>
+<tr><td><code>src/main.jsx</code>, <code>App.jsx</code></td><td>Start React; show login or dashboard</td></tr>
+<tr><td><code>src/components/</code></td><td><code>Login</code>, <code>Dashboard</code> (data and live updates), <code>DeviceCard</code>, <code>Timeline</code> (rows, thumbnails, enlarged view); <code>ui/</code> shared parts</td></tr>
+<tr><td><code>src/lib/</code></td><td><code>api.js</code> (requests), <code>useLive.js</code> (socket), <code>merge.js</code>, <code>alarmControl.js</code>, <code>utils.js</code>, and two test files</td></tr>
+<tr><td><code>src/index.css</code>, <code>public/</code></td><td>Theme; browser icon</td></tr>
+<tr><td><code>dist/</code> (not in git)</td><td>Built dashboard</td></tr>
+<tr><td colspan="2"><strong>Other</strong></td></tr>
+<tr><td><code>scripts/simulate-device.js</code></td><td>Fake boards</td></tr>
+<tr><td><code>docs/</code></td><td>This document: <code>parts/</code>, <code>style.css</code>, <code>diagrams.js</code>, <code>build.js</code></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="chapter" id="s12">
+<h2>12. Security design</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The photos are of a private home, so the question is "who can see them, and who can switch the alarm off?". There are good locks on the doors, but the conversations inside the home network are not whispered: someone already on your WiFi with the right tools could overhear them.</p>
+</div>
+<h3 id="s12-prot">12.1 What is protected</h3>
+<table class="small">
+<thead><tr><th>Area</th><th>Protection</th></tr></thead>
+<tbody>
+<tr><td>Password</td><td>Stored only as a salted scrypt hash; at least 12 characters when created; typed hidden, never a command argument. One admin only.</td></tr>
+<tr><td>Guessing</td><td>10 login attempts per 15 minutes per address. A wrong username takes as long as a wrong password.</td></tr>
+<tr><td>Session</td><td>Signed token, algorithm fixed to HS256, 7 days; cookie <code>httpOnly</code> and <code>SameSite=Strict</code>; <code>JWT_SECRET</code> at least 32 characters.</td></tr>
+<tr><td>Live channel</td><td>Refused without a valid cookie.</td></tr>
+<tr><td>Arm/disarm</td><td>Login cookie required (the board key is not enough); only JSON accepted, a second barrier against CSRF; disarm refused when offline.</td></tr>
+<tr><td>Boards</td><td>Shared key compared in constant time (so response timing reveals nothing); 60 requests per minute; only known device names.</td></tr>
+<tr><td>Input</td><td>Allowed values checked; size caps (2 KB messages, 1 MB photos); JPEG opening bytes checked.</td></tr>
+<tr><td>Errors and logs</td><td>Internal errors are not shown to callers; mail and Drive errors are shortened and free of secrets.</td></tr>
+</tbody>
+</table>
+
+<h3 id="s12-photo">12.2 The photo route, and why uploads/ is never public</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>If the photo folder were simply opened to the web, anyone who guessed or saw a file name could view pictures of your home without logging in. So the folder has no door of its own.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li>Only <code>client/dist</code> is served as static files.</li>
+<li><code>GET /api/photos/:id/file</code> requires the cookie. The caller sends an id that must be 24 hexadecimal characters; the file name comes from the database, so <dfn>path traversal</dfn> (tricks like <code>../../</code> to reach other files) is impossible.</li>
+<li>File names contain random characters.</li>
+<li><code>Cache-Control: private, no-cache</code>: the browser must ask again each time, so a signed-out browser is refused. <code>nosniff</code> stops the browser guessing a different file type.</li>
+</ul>
+</div>
+
+<h3 id="s12-secrets">12.3 Secrets handling</h3>
+<p>Server secrets are in <code>server/.env</code>, board secrets in <code>firmware/&lt;sketch&gt;/secrets.h</code>. Both are ignored by git, with templates committed. Mail and Google credentials stay on the laptop and are not in the firmware.</p>
+
+<h3 id="s12-limits">12.4 Known limits: what is not protected</h3>
+<table class="small">
+<thead><tr><th>Gap</th><th>Consequence</th></tr></thead>
+<tbody>
+<tr><td>Plain HTTP on the LAN</td><td>Passwords, cookie, keys and photos can be read by someone capturing WiFi traffic.</td></tr>
+<tr><td>One shared device key</td><td>Anyone who has it can pretend to be either board: fake events, fake photos (which send emails), a fake heartbeat with <code>reset</code> or a false state.</td></tr>
+<tr><td>Replies are not authenticated to the board</td><td>Someone able to impersonate the server on the LAN could answer "disarmed".</td></tr>
+<tr><td>Trigger key is in the web address</td><td>Readable on the network; the camera has no attempt limit.</td></tr>
+<tr><td>Logout does not cancel tokens</td><td>A copied token works until it expires; changing <code>JWT_SECRET</code> logs everyone out. An already open live connection is not re-checked.</td></tr>
+<tr><td>Limits kept in memory</td><td>Login and device rate limits restart with the server.</td></tr>
+<tr><td>Data on the laptop</td><td>Photos are not encrypted on disk and are never deleted automatically. The local database is used without its own password in the example settings.</td></tr>
+<tr><td>Google services</td><td>When enabled, photos leave the house and are subject to the Google account's security.</td></tr>
+<tr><td>Physical and radio attacks</td><td>Cutting power, jamming WiFi or covering the sensor is not specifically detected. An offline board is visible on the dashboard but sends no email.</td></tr>
+</tbody>
+</table>
+<p>Suitable for a student project on a trusted home network. It is not a certified security product.</p>
+</section>
+
+<section class="chapter" id="s13">
+<h2>13. Install, configure and run</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Install the tools, fill in the private settings, create your password, build the web page, start the server, then load the programs onto the two boards. A <dfn>terminal</dfn> is a window where you type commands.</p>
+</div>
+<h3 id="s13-need">13.1 What you need</h3>
+<ul>
+<li>Windows laptop with a current Node.js LTS release (includes npm) and MongoDB Community running as a service.</li>
+<li>Arduino IDE 2.3.x with the Arduino-ESP32 core 2.0.17.</li>
+<li>A 2.4 GHz WiFi network for both boards and the laptop.</li>
+</ul>
+<h3 id="s13-server">13.2 Server</h3>
+<pre>cd server
+npm install
+copy .env.example .env
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # for DEVICE_KEY
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # for JWT_SECRET</pre>
+<pre># server/.env  (placeholders only)
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/intrusion
+DEVICE_KEY=&lt;LONG_RANDOM_STRING&gt;
+DEVICE_IDS=s3,cam1
+JWT_SECRET=&lt;LONGER_RANDOM_STRING&gt;
+UPLOAD_DIR=./uploads
+APPS_SCRIPT_URL=&lt;OPTIONAL&gt;
+APPS_SCRIPT_SECRET=&lt;OPTIONAL&gt;
+SMTP_USER=&lt;GMAIL_ADDRESS, OPTIONAL&gt;
+SMTP_APP_PASSWORD=&lt;GMAIL_APP_PASSWORD, OPTIONAL&gt;
+ALERT_TO=&lt;RECIPIENT, default is SMTP_USER&gt;
+DASHBOARD_URL=&lt;OPTIONAL&gt;</pre>
+<p>A Gmail app password requires 2-Step Verification. Then:</p>
+<pre>npm run create-admin -- &lt;USERNAME&gt;      # asks for a password of 12+ characters
+npm run test-email                      # optional: one test mail</pre>
+<h3 id="s13-run">13.3 Dashboard, and start</h3>
+<pre>cd client
+npm install
+npm run build          # repeat after any change in client/
+cd ..\server
+npm start              # use start, not dev, while the boards are running</pre>
+<p>The server prints its addresses. Open <code>http://localhost:5000</code> on the laptop or <code>http://&lt;LAPTOP_IP&gt;:5000</code> on a phone on the same WiFi.</p>
+<h3 id="s13-fw">13.4 Firewall</h3>
+<p>A <dfn>firewall</dfn> blocks unwanted incoming connections. Open port 5000 for the home network only (Administrator PowerShell):</p>
+<pre>New-NetFirewallRule -DisplayName "IntrusionAlert server (TCP 5000)" -Direction Inbound -Protocol TCP `
+  -LocalPort 5000 -Action Allow -Profile Private,Public -RemoteAddress LocalSubnet</pre>
+<h3 id="s13-boards">13.5 Boards</h3>
+<ol>
+<li>In each sketch folder copy <code>secrets.example.h</code> to <code>secrets.h</code> and fill in <code>&lt;WIFI_NAME&gt;</code>, <code>&lt;WIFI_PASSWORD&gt;</code>, <code>&lt;TRIGGER_KEY&gt;</code>, <code>&lt;LAPTOP_IP&gt;</code> and the same <code>&lt;DEVICE_KEY&gt;</code> as the server.</li>
+<li>S3: board "ESP32S3 Dev Module", USB CDC On Boot disabled, 16M flash, OPI PSRAM, upload speed 115200, COM (CH343) USB port.</li>
+<li>Camera: board "AI Thinker ESP32-CAM", partition Huge APP, on its programmer board. Press RESET after uploading.</li>
+<li>Serial Monitor at 115200. Expect, on the camera: <code>Boot test uploaded</code>, <code>Heartbeat HTTP status: 200</code>. On the S3: <code>Armed. Break the beam to test.</code>, then <code>Server link OK (desired: armed)</code>.</li>
+</ol>
+<h3 id="s13-trouble">13.6 Troubleshooting</h3>
+<table class="small">
+<thead><tr><th>Symptom</th><th>Likely cause and fix</th></tr></thead>
+<tbody>
+<tr><td>Buzzer sounds but nothing on dashboard, no email</td><td>Wrong <code>SERVER_HOST</code> after a network change, or firewall. Check <code>/api/health</code> from a phone, update, re-upload.</td></tr>
+<tr><td>Server will not start</td><td>Missing or weak setting (message names it), or MongoDB not running.</td></tr>
+<tr><td>S3 says beam not detected</td><td>Aim the laser, shade the sensor, check the sensor module, type <code>r</code>.</td></tr>
+<tr><td>Camera init failed</td><td>Press RESET; check power.</td></tr>
+<tr><td>Upload error <code>-3</code>, restarts</td><td>Weak USB supply or WiFi signal.</td></tr>
+<tr><td>"Camera not found"</td><td>Camera off or on another network; or set <code>CAM_IP_MANUAL</code>.</td></tr>
+<tr><td>No email, but photo on dashboard</td><td>See the server's log line: <code>sent</code>, <code>failed</code>, or <code>limited</code>; check Spam; try <code>npm run test-email</code>.</td></tr>
+<tr><td>Dashboard shows an old version</td><td>Rebuild with <code>npm run build</code>.</td></tr>
+</tbody>
+</table>
+<p>Safety: the laser is in the 5 mW class. Never aim it at eyes.</p>
+</section>
+
+<section class="chapter" id="s14">
+<h2>14. Status and limitations</h2>
+<h3 id="s14-verified">14.1 What has been verified, and by what evidence</h3>
+<table class="small">
+<thead><tr><th>Item</th><th>Status</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Phase 1 server</td><td>Built; basis of later phases</td><td>git history</td></tr>
+<tr><td>Phase 2 firmware and server</td><td>Verified on real boards, including server-off and lost-event cases</td><td>project notes; commit <code>b81f2c9</code></td></tr>
+<tr><td>Phase 3 dashboard</td><td>Verified with real boards and a phone</td><td>project notes</td></tr>
+<tr><td>Phase 4 server and button logic</td><td>Automated tests pass (18 server, 16 client)</td><td>test run while writing this document</td></tr>
+<tr><td>Phase 4 S3 firmware on the board</td><td>Uploaded and worked</td><td>confirmed by the project owner; not yet recorded in git</td></tr>
+<tr><td>Real alarm email with photo and link</td><td>Worked</td><td>confirmed by the project owner</td></tr>
+<tr><td>A full case-by-case arm/disarm check on hardware; fallback with a wrong mail password on the real setup</td><td>No record. The fallback is covered by an automated test with a fake mail server.</td><td></td></tr>
+<tr><td>Light sensor module</td><td>The owner reports faulty readings and is replacing it. Until then, detection reliability should not be assumed.</td><td>owner's report</td></tr>
+</tbody>
+</table>
+<p><strong>Documents that lag behind:</strong> at the time of writing, <code>README.md</code> and <code>CLAUDE.md</code> (and the last firmware commit message) still describe the Phase 4 firmware as not verified.</p>
+<h3 id="s14-lim">14.2 Limitations</h3>
+<ul>
+<li>One sensor and one zone; one user.</li>
+<li>Works only on the home network; no access from outside.</li>
+<li>Depends on the laptop for photos, history and alerts; nothing is queued while it is off.</li>
+<li>The server address is fixed in firmware and must be updated when it changes.</li>
+<li>At most one triggered photo per 30 s; failed uploads and emails are not retried (apart from the email fallback).</li>
+<li>The camera may miss a very fast intruder; no delay was measured.</li>
+<li>No recognition of what is in the photo: a cat and a person look the same to the system.</li>
+</ul>
+<h3 id="s14-next">14.3 What comes next</h3>
+<p><strong>Phase 5 (not started):</strong> a door (reed) switch, a motion (PIR) sensor, a flame sensor (the first module was destroyed in testing and needs replacing) and a small OLED status display. The server already accepts the sensor names; firmware, wiring and any display text still have to be written. <strong>Later idea, not decided:</strong> automatic recognition of the photo's content; the notes require checking availability and exactly what would leave the laptop first.</p>
+</section>
+
+<section class="chapter" id="s15">
+<h2>15. Questions a teacher might ask</h2>
+<p><strong>Why two boards?</strong> The camera board has few free pins and is busy while uploading. Separating them keeps the tripwire independent of the camera.</p>
+<p><strong>Does the alarm work without the laptop?</strong> Buzzer and camera trigger yes (while WiFi is up). The photo cannot be saved, and there is no log or email.</p>
+<p><strong>Why does the S3 call the camera directly?</strong> So the trigger does not depend on the server. The server only observes, records and alerts.</p>
+<p><strong>How do you avoid false alarms from noise?</strong> Averaged readings, a threshold measured at start-up, and three low readings in a row.</p>
+<p><strong>What if the beam is mis-aimed at start-up?</strong> The gap is below 300, so the board refuses to arm and reports "not armed".</p>
+<p><strong>What if the photo arrives before the event?</strong> The event, arriving second, claims the recent unpaired photo. Pairing works in both directions within 10 s.</p>
+<p><strong>What does "atomic" give you?</strong> Finding an unclaimed record and claiming it is one step, so two uploads cannot take the same one.</p>
+<p><strong>Why 10 seconds and not 30?</strong> With 30 s, real hardware showed a new photo attaching to an older event that never received one.</p>
+<p><strong>Why not WebSockets to the board?</strong> A 3-second request is simple, survives restarts on either side, and needs no board address on the server. The cost is a few seconds of delay.</p>
+<p><strong>Could the system stay disarmed by accident?</strong> Restarting arms it; 30 s without the server arms it; disarm is refused for an offline board. A disarm left in place while everything is connected does stay until you press Arm.</p>
+<p><strong>How are passwords stored?</strong> As salted scrypt hashes, compared in constant time.</p>
+<p><strong>Why a cookie instead of localStorage?</strong> An <code>httpOnly</code> cookie cannot be read by page scripts, and the browser sends it with image requests and the live connection automatically.</p>
+<p><strong>Is it secure?</strong> Reasonably for a trusted home network. The main gap is plain HTTP; the shared device key is the second.</p>
+<p><strong>Why MongoDB and not SQL?</strong> Familiarity with the MERN stack; the data is a few simple record types. A relational database would also work.</p>
+<p><strong>How do you prevent two emails?</strong> One pipeline in sequence; Google is told to email only if our own send did not happen.</p>
+<p><strong>What if someone waves at the beam repeatedly?</strong> The alarm latches, the camera rests 30 s between triggered photos, and email is limited to one per 25 s and 50 per day.</p>
+<p><strong>How did you test without hardware?</strong> A simulator, and automated tests against a real server with a throwaway database and fake mail and Google services.</p>
+<p><strong>What is the weakest point?</strong> Dependence on the laptop and the home WiFi, unencrypted local traffic, and the light sensor, which currently needs replacing.</p>
+<p><strong>What would you improve first?</strong> Replace the sensor, add HTTPS and per-device keys, keep a photo on the camera when the server is unreachable, and find the server automatically instead of by fixed address. (These are suggestions, not planned work.)</p>
+</section>
+
+<section class="chapter" id="s16">
+<h2>16. Glossary</h2>
+<table class="small">
+<thead><tr><th style="width:24%">Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>ADC</td><td>Converts a voltage into a number.</td></tr>
+<tr><td>Administrator</td><td>The account allowed to see and control the system.</td></tr>
+<tr><td>API / endpoint</td><td>The list of requests a program accepts / one such address.</td></tr>
+<tr><td>App password</td><td>A separate Google password for one program.</td></tr>
+<tr><td>Architecture</td><td>The parts of a system and how they connect.</td></tr>
+<tr><td>Arduino IDE</td><td>Editor used to write and upload board programs.</td></tr>
+<tr><td>Arm / disarm</td><td>Switch watching on / off.</td></tr>
+<tr><td>Atomic</td><td>Happens completely as one indivisible step.</td></tr>
+<tr><td>Automated test</td><td>A program that checks another program's behaviour.</td></tr>
+<tr><td>Back end / server</td><td>The program that answers requests.</td></tr>
+<tr><td>Base64</td><td>Binary data written as text.</td></tr>
+<tr><td>Build</td><td>Turning source files into the files actually served.</td></tr>
+<tr><td>C++</td><td>The programming language of the board sketches.</td></tr>
+<tr><td>Client / front end</td><td>The program that makes requests; here the web page.</td></tr>
+<tr><td>Commit / git</td><td>A saved version / the tool that records versions.</td></tr>
+<tr><td>Component</td><td>A reusable piece of a React page.</td></tr>
+<tr><td>Cookie</td><td>Small data a browser stores and sends back to a site.</td></tr>
+<tr><td>Cooldown</td><td>Enforced rest period between actions.</td></tr>
+<tr><td>Core</td><td>One processor inside a chip.</td></tr>
+<tr><td>CORS</td><td>Browser rules for calls between different origins.</td></tr>
+<tr><td>CSRF</td><td>Another website acting with your login.</td></tr>
+<tr><td>CSS / Tailwind / shadcn/ui</td><td>Page styling language / a style toolkit / ready-made page parts.</td></tr>
+<tr><td>Cursor</td><td>A bookmark for "give me the next page".</td></tr>
+<tr><td>Data model / schema</td><td>What is stored / the rules for one record type.</td></tr>
+<tr><td>Database / MongoDB / Mongoose</td><td>Organised storage / the database used / the library for talking to it.</td></tr>
+<tr><td>Document / collection</td><td>One MongoDB record / a group of the same kind.</td></tr>
+<tr><td>Debounce</td><td>Requiring a signal to persist before believing it.</td></tr>
+<tr><td>ES modules</td><td>The modern way JavaScript files import each other.</td></tr>
+<tr><td>ESP32</td><td>A family of small WiFi-capable microcontrollers.</td></tr>
+<tr><td>Express / route / middleware</td><td>Web server framework / a rule for one address / a step run before it.</td></tr>
+<tr><td>Firewall</td><td>Filter for incoming network connections.</td></tr>
+<tr><td>Firmware / sketch</td><td>Software on a board / one Arduino program.</td></tr>
+<tr><td>Flashing</td><td>Uploading a program to a board.</td></tr>
+<tr><td>FreeRTOS / task</td><td>Tiny operating system / one thing it runs alongside others.</td></tr>
+<tr><td>Function</td><td>A named block of instructions.</td></tr>
+<tr><td>GPIO / pin</td><td>A contact the program can read or switch.</td></tr>
+<tr><td>Google Apps Script</td><td>Small programs hosted by Google.</td></tr>
+<tr><td>Hash / salt</td><td>One-way fingerprint / random extra mixed into it.</td></tr>
+<tr><td>Header</td><td>A labelled line sent along with a request.</td></tr>
+<tr><td>Heartbeat</td><td>Regular "I am alive" message.</td></tr>
+<tr><td>HS256</td><td>Token signature made with a shared secret.</td></tr>
+<tr><td>HTTP / HTTPS</td><td>Web request language / the same, encrypted.</td></tr>
+<tr><td>Encryption / TLS</td><td>Scrambling so others cannot read / the standard way of doing it online.</td></tr>
+<tr><td>Index</td><td>Database structure for fast lookup.</td></tr>
+<tr><td>IP address / port</td><td>A device's network number / a numbered door on it.</td></tr>
+<tr><td>JavaScript / Node.js / npm</td><td>Language / engine running it outside the browser / its package manager.</td></tr>
+<tr><td>JPEG</td><td>Compressed photo format.</td></tr>
+<tr><td>JSON / JWT</td><td>Text data format / signed login token.</td></tr>
+<tr><td>LAN / WiFi</td><td>Local network / wireless version of it.</td></tr>
+<tr><td>Latch</td><td>Stays on until deliberately cleared.</td></tr>
+<tr><td>LDR</td><td>Light-dependent resistor: the light sensor.</td></tr>
+<tr><td>Level-triggered</td><td>Acting on the current wish, not on a one-off signal.</td></tr>
+<tr><td>Library / package</td><td>Reusable code written by others.</td></tr>
+<tr><td>mDNS</td><td>Finding devices on a LAN by name.</td></tr>
+<tr><td>MERN stack</td><td>MongoDB, Express, React, Node.js; a stack is a set of technologies.</td></tr>
+<tr><td>Microcontroller</td><td>A tiny computer on one chip.</td></tr>
+<tr><td>Mobile-first</td><td>Designed for phone screens first.</td></tr>
+<tr><td>Nodemailer / SMTP</td><td>Email library / email sending protocol.</td></tr>
+<tr><td>Origin</td><td>Protocol, address and port of a web page.</td></tr>
+<tr><td>Path traversal</td><td>Trick to reach files outside the intended folder.</td></tr>
+<tr><td>Polling / pull / push</td><td>Asking repeatedly / the receiver fetches / the sender delivers.</td></tr>
+<tr><td>Proxy</td><td>A go-between that forwards requests.</td></tr>
+<tr><td>PSRAM</td><td>Extra working memory on the board.</td></tr>
+<tr><td>Rate limit</td><td>Maximum number of actions in a period.</td></tr>
+<tr><td>React / Vite</td><td>Page-building library / development and build tool.</td></tr>
+<tr><td>Repository</td><td>A project folder tracked by git.</td></tr>
+<tr><td>RSSI</td><td>WiFi signal strength.</td></tr>
+<tr><td>scrypt</td><td>Deliberately slow password hashing.</td></tr>
+<tr><td>Sequence diagram / workflow</td><td>Picture of messages over time / order of steps.</td></tr>
+<tr><td>Serial Monitor</td><td>Text window to a board over USB.</td></tr>
+<tr><td>Simulator</td><td>Stand-in for the real devices.</td></tr>
+<tr><td>Socket.IO / WebSocket</td><td>Library for / kind of permanently open two-way connection.</td></tr>
+<tr><td>SPA fallback</td><td>Returning the single page for any page address.</td></tr>
+<tr><td>State</td><td>The situation a system is in.</td></tr>
+<tr><td>Status code</td><td>Number summarising an HTTP result.</td></tr>
+<tr><td>Terminal</td><td>Window for typed commands.</td></tr>
+<tr><td>Timeout</td><td>Longest wait before giving up.</td></tr>
+<tr><td>volatile</td><td>C++ marker: this value can change from elsewhere.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="chapter newpage sheet" id="s17">
+<h2>17. Presentation cheat sheet (about five minutes)</h2>
+<h3>0:00 The idea (30 s)</h3>
+<p>"A normal alarm only makes noise. Ours also takes a photo, keeps a diary, shows it on our own web page and emails us. It runs on a laptop at home."</p>
+<h3>0:30 The parts (1 min)</h3>
+<p><strong>Laser board</strong> = the guard watching a beam of light. <strong>Camera board</strong> = the photographer. <strong>Laptop server</strong> = the office that files everything. <strong>Database</strong> = the filing cabinet. <strong>Dashboard</strong> = the window into the office, on our phone. <strong>Google</strong> = optional spare copy and backup messenger.</p>
+<h3>1:30 What happens in a break-in (1 min)</h3>
+<ol>
+<li>Beam broken three readings in a row: buzzer on, and it stays on.</li>
+<li>Laser board calls the camera: "photo now". Camera says OK and shoots.</li>
+<li>Laser board reports to the laptop; camera uploads the photo.</li>
+<li>Laptop staples the two together, whichever came first.</li>
+<li>Dashboard updates by itself; about five seconds later an email with the photo is sent.</li>
+</ol>
+<h3>2:30 Switching it off safely (1 min)</h3>
+<p>"The board asks the laptop every three seconds: anything for me? The button only records our wish; the screen shows what the board really did. If it restarts, or loses the laptop for 30 seconds while off, it switches itself back on."</p>
+<h3>3:30 Keeping it private (30 s)</h3>
+<p>"You need a password to see anything. Photos are not in a public folder. Honest limit: inside our home WiFi the traffic is not encrypted."</p>
+<h3>4:00 How we know it works (30 s)</h3>
+<p>"We made a fake device to test without hardware, 34 automated tests pass, and we checked on the real boards. Our light sensor has been giving faulty readings and is being replaced."</p>
+<h3>4:30 What is next (30 s)</h3>
+<p>"Door, motion and flame sensors and a small screen. They are planned, not built."</p>
+<div class="note">
+<span class="label">Remember</span>
+<p>Do not claim: multiple zones working today, cloud-free email (Google is involved), or that it works fully with the laptop off.</p>
+</div>
+</section>
+
+</body>
+</html>

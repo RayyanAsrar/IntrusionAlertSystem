@@ -1,0 +1,344 @@
+<section class="chapter" id="s1">
+<h2>1. Project overview</h2>
+
+<div class="note">
+<span class="label">How to read this document</span>
+<p>Every topic comes in two layers. <strong>In plain words</strong> (solid bar on the left) assumes no knowledge of programming. <strong>Technical detail</strong> (double bar) uses exact terms, file names and short pieces of the real code. A term printed like <dfn>this</dfn> is being defined, and all terms are collected in the glossary (section 16). You can read only the plain layer and still understand the whole system.</p>
+</div>
+
+<h3 id="s1-problem">1.1 The problem and the idea</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A simple alarm makes noise, but afterwards you do not know <em>what</em> set it off, and if you are not close enough to hear it you learn nothing at all. This project adds a memory and a messenger to the noise. When someone walks through a laser beam, a buzzer sounds, a camera takes a picture, the event is written into a logbook, the picture is shown on a private web page, and an email is sent.</p>
+<p>Think of it as a doorman with three skills: he shouts (buzzer), takes a photo (camera), and writes it all in a notebook that only you can open (server and dashboard), then sends you a note (email).</p>
+</div>
+
+<h3 id="s1-users">1.2 Who uses it</h3>
+<p>One person: the householder, who is also the only <dfn>administrator</dfn> (the account allowed to see and control the system). They use a web page on a phone or laptop connected to the same home WiFi to see whether the devices are alive, look at past events and photos, and switch the tripwire off (<dfn>disarm</dfn>) or on (<dfn>arm</dfn>).</p>
+
+<h3 id="s1-does">1.3 What the system does</h3>
+<table>
+<thead><tr><th>Part</th><th>Plain description</th><th>Job in the system</th></tr></thead>
+<tbody>
+<tr><td><strong>ESP32-S3</strong> board</td><td>A very small, cheap computer on a circuit board (a <dfn>microcontroller</dfn>).</td><td>Watches the laser beam with a light sensor, sounds the buzzer, asks the camera for a photo, reports to the server.</td></tr>
+<tr><td><strong>ESP32-CAM</strong> board</td><td>A second small computer with a camera attached.</td><td>Waits to be asked, takes a photo, sends it to the server.</td></tr>
+<tr><td><strong>Server</strong></td><td>A program running on the laptop that waits for messages and answers them.</td><td>Receives events and photos, stores them, matches them together, sends alerts, serves the web page.</td></tr>
+<tr><td><strong>Database</strong> (MongoDB)</td><td>An organised electronic filing cabinet.</td><td>Keeps the records of events, photos, devices and the user.</td></tr>
+<tr><td><strong>Dashboard</strong> (React)</td><td>The web page you look at.</td><td>Shows device status and a timeline of events with photos, updating by itself; has the Arm/Disarm button.</td></tr>
+<tr><td><strong>Google Drive</strong> (through Google Apps Script)</td><td>Google's online file storage, reached through a small script hosted by Google.</td><td>Optional second copy of each photo; backup way to send the email.</td></tr>
+<tr><td><strong>Email</strong> (Gmail)</td><td>An ordinary email with the photo attached.</td><td>Tells the householder that an alarm happened.</td></tr>
+</tbody>
+</table>
+<p>The software that runs <em>on</em> a microcontroller is called <dfn>firmware</dfn>. A single firmware program in the Arduino tool is called a <dfn>sketch</dfn>. This project has two sketches, one per board.</p>
+<p>Although the project is named "multi-zone intrusion and hazard", today it has <strong>one zone with one sensor, the laser tripwire</strong>. A door switch, motion sensor, flame sensor and small display are planned (Phase 5) and not built. The server already accepts their sensor names (<code>reed</code>, <code>pir</code>, <code>flame</code>), but no firmware sends them.</p>
+
+<h3 id="s1-architecture">1.4 Architecture</h3>
+<p><dfn>Architecture</dfn> means which parts exist and who talks to whom. The boards, the laptop and your phone are joined by the home <dfn>WiFi</dfn> network, also called the <dfn>LAN</dfn> (local area network). An <dfn>IP address</dfn> is a device's number on that network, and a <dfn>port</dfn> is a numbered door on a device that a particular program listens at. This server listens at port 5000. <dfn>HTTP</dfn> is the request-and-reply language of the web: one side sends a <em>request</em> ("here is a photo"), the other sends a <em>response</em> ("received").</p>
+
+<figure>
+<svg viewBox="0 0 760 700" role="img" aria-label="Architecture diagram" style="max-width:80%;margin:0 auto">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000">
+  <rect x="6" y="6" width="748" height="556" rx="10" stroke-dasharray="7 5"/>
+  <rect x="30" y="52" width="260" height="120" rx="8" stroke-width="2"/>
+  <rect x="470" y="52" width="260" height="120" rx="8" stroke-width="2"/>
+  <rect x="150" y="262" width="460" height="172" rx="8" stroke-width="2"/>
+  <rect x="170" y="344" width="200" height="72" rx="6"/>
+  <rect x="390" y="344" width="200" height="72" rx="6"/>
+  <rect x="190" y="488" width="380" height="60" rx="8" stroke-width="2"/>
+  <rect x="70" y="620" width="270" height="68" rx="8" stroke-width="2"/>
+  <rect x="420" y="620" width="270" height="68" rx="8" stroke-width="2"/>
+</g>
+<g stroke="#000" stroke-width="1.5" fill="none">
+  <path d="M290 92H470" marker-end="url(#a1)"/>
+  <path d="M170 172V262" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <path d="M590 172V262" marker-end="url(#a1)"/>
+  <path d="M380 434V488" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <path d="M170 434V620" marker-end="url(#a1)"/>
+  <path d="M590 434V620" marker-end="url(#a1)"/>
+</g>
+<g font-size="13" text-anchor="middle">
+  <text x="380" y="28" font-weight="700">HOME WiFi (LAN): plain HTTP</text>
+  <text x="160" y="76" font-weight="700" font-size="15">ESP32-S3</text>
+  <text x="160" y="98">laser + light sensor + buzzer</text>
+  <text x="160" y="120">laser_alarm_wifi.ino</text>
+  <text x="160" y="150" font-size="12">decides "beam broken"</text>
+  <text x="600" y="76" font-weight="700" font-size="15">ESP32-CAM</text>
+  <text x="600" y="98">camera</text>
+  <text x="600" y="120">esp32cam_wifi_trigger.ino</text>
+  <text x="600" y="150" font-size="12">takes the photo, then uploads it</text>
+  <text x="380" y="84" font-size="12">GET /trigger?key=&#8230;</text>
+  <text x="380" y="110" font-size="12">"take a photo" (direct)</text>
+  <text x="380" y="288" font-weight="700" font-size="15">LAPTOP: Node.js + Express server, port 5000</text>
+  <text x="380" y="310" font-size="12">receives, stores, pairs, alerts, and serves the dashboard</text>
+  <text x="380" y="330" font-size="12">Socket.IO pushes live updates</text>
+  <text x="270" y="374" font-weight="700">MongoDB</text>
+  <text x="270" y="396" font-size="12">events, photos, devices, users</text>
+  <text x="490" y="374" font-weight="700">server/uploads/</text>
+  <text x="490" y="396" font-size="12">JPEG files, never public</text>
+  <text x="380" y="512" font-weight="700">Browser on phone or laptop</text>
+  <text x="380" y="534" font-size="12">React dashboard (login required)</text>
+  <text x="205" y="661" font-weight="700" font-size="14">Google Apps Script &#8594; Drive</text>
+  <text x="205" y="679" font-size="12">copy of photo; backup email</text>
+  <text x="555" y="661" font-weight="700" font-size="14">Gmail (SMTP) &#8594; inbox</text>
+  <text x="555" y="679" font-size="12">alert email with photo</text>
+  <text x="380" y="594" font-weight="700">INTERNET (encrypted)</text>
+</g>
+<g font-size="12">
+  <text x="180" y="205">POST /api/events</text>
+  <text x="180" y="223">POST /api/heartbeat (every 3 s)</text>
+  <text x="180" y="241">reply: armed / disarmed</text>
+  <text x="580" y="205" text-anchor="end">POST /api/photos (JPEG)</text>
+  <text x="580" y="223" text-anchor="end">POST /api/heartbeat (30 s)</text>
+  <text x="392" y="458">HTTP requests</text>
+  <text x="392" y="475">+ Socket.IO</text>
+  <text x="160" y="585" text-anchor="end">HTTPS</text>
+  <text x="600" y="585">SMTP over TLS</text>
+</g>
+</svg>
+<figcaption>Figure 1. The whole system. Everything inside the dashed box is on the home network.</figcaption>
+</figure>
+
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li>The trigger from the S3 to the camera is <strong>direct</strong>: <code>GET http://espcam.local/trigger?key=…</code>. The server is not in that path. <code>espcam.local</code> is found with <dfn>mDNS</dfn> (a way for devices on a LAN to find each other by name instead of IP address); a fixed address can be set instead with <code>CAM_IP_MANUAL</code> in <code>secrets.h</code>.</li>
+<li>Both boards send to the server's IP address, <code>SERVER_HOST</code>, which is written into each board's firmware.</li>
+<li>The arrows to Google leave the home network. Both are optional and are switched on by values in <code>server/.env</code>, the server's private settings file.</li>
+</ul>
+</div>
+
+<h3 id="s1-local">1.5 "Local", and what still leaves the house</h3>
+<p>The server, database, photo files and dashboard all run on the laptop. There is no rented cloud server. The project notes describe it as "no cloud", but that is true only of the core system: <strong>when email or the Drive copy is switched on, photos are sent to Google's services.</strong></p>
+
+<h3 id="s1-off">1.6 What happens if the laptop is off</h3>
+<table>
+<thead><tr><th>Function</th><th>Laptop or server off (home WiFi still up)</th></tr></thead>
+<tbody>
+<tr><td>Beam detection and buzzer</td><td>Works. It runs entirely on the S3.</td></tr>
+<tr><td>S3 asking the camera for a photo</td><td>Works. The request goes board to board.</td></tr>
+<tr><td>Saving the photo</td><td><strong>Does not work.</strong> The camera uploads only to the server and keeps no copy, so that photo is lost.</td></tr>
+<tr><td>Event log, dashboard, email, Drive copy</td><td>Do not work. Nothing is queued to be sent later.</td></tr>
+</tbody>
+</table>
+<p>If the laptop itself is providing the WiFi (a Windows hotspot), turning it off also removes the network, so the camera cannot be triggered either.</p>
+
+<h3 id="s1-status">1.7 Status at a glance</h3>
+<table>
+<thead><tr><th>Phase</th><th>Content</th><th>Status according to the project notes and git history</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Server, database, device endpoints, simulator</td><td>Built.</td></tr>
+<tr><td>2</td><td>Boards send photos, events and heartbeats to the server</td><td>Built and verified on the real boards.</td></tr>
+<tr><td>3</td><td>Login-protected live dashboard</td><td>Built; checked with real boards and a phone.</td></tr>
+<tr><td>4</td><td>Server-sent email and arm/disarm</td><td>Built. Server logic and button rules pass automated tests. The project owner confirms that the new S3 firmware was uploaded and worked, and that a real alarm email arrived. The notes and git history do not yet record this.</td></tr>
+<tr><td>5</td><td>Door, motion, flame sensors, OLED display</td><td>Not started.</td></tr>
+</tbody>
+</table>
+<p>Details and limitations are in section 14. (<dfn>Git</dfn> is the tool that records every saved version of the project; each saved version is a <dfn>commit</dfn>.)</p>
+</section>
+
+<section class="chapter" id="s2">
+<h2>2. Technology choices, and why</h2>
+<p>Each choice is explained in plain words, then technically. To stay honest about where the reasons come from, they are marked:</p>
+<table>
+<tbody>
+<tr><td><span class="tag">Recorded</span></td><td>The reason or alternative is written in the project notes, code comments or git history.</td></tr>
+<tr><td><span class="tag inf">Our reading</span></td><td>A reason that follows from how the code works, but is not written down in the project.</td></tr>
+<tr><td><span class="tag alt">Possible alternative</span></td><td>An option that exists for this job. The project does <em>not</em> record that it was evaluated.</td></tr>
+</tbody>
+</table>
+<p>The overall set (MongoDB, Express, React, Node.js) is known as the <dfn>MERN stack</dfn>; a <dfn>stack</dfn> is the collection of technologies a system is built from. <span class="tag">Recorded</span> The project notes state that the developer was already comfortable with the MERN stack and new to hardware. <span class="tag inf">Our reading</span> Using familiar web tools left more effort for the hardware.</p>
+<p>A few words used throughout: the <dfn>server</dfn> (or <dfn>back end</dfn>) is the program that answers requests. The <dfn>client</dfn> (or <dfn>front end</dfn>) is the program that makes them, here the web page in your browser. A <dfn>library</dfn> or <dfn>package</dfn> is ready-made code written by others that a project reuses.</p>
+
+<h3 id="s2-node">2.1 Node.js and npm</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>JavaScript</dfn> is the programming language that web pages use. <dfn>Node.js</dfn> is an engine that runs JavaScript outside the browser, so the server can be written in the same language as the web page. <dfn>npm</dfn> is its app store for code: it downloads the libraries the project needs and runs the project's commands.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The server and client use <dfn>ES modules</dfn> (<code>"type": "module"</code>, the modern <code>import</code>/<code>export</code> syntax). Each folder has a <code>package.json</code> listing dependencies and named commands, and a <code>package-lock.json</code> pinning exact versions. The server relies on Node's built-in <code>--env-file</code> (loads <code>server/.env</code>), <code>--watch</code> (restart on change) and <code>node --test</code> (test runner), so no extra packages are needed for these.</p>
+{{code:server/package.json:6-14}}
+<p><span class="tag inf">Our reading</span> One language across server, dashboard and simulator. <span class="tag">Recorded</span> Use <code>npm start</code>, not <code>npm run dev</code>, while boards are running, because watch mode restarts the server and can drop an upload.</p>
+<p><span class="tag alt">Possible alternative</span> Python (Flask or FastAPI).</p>
+</div>
+
+<h3 id="s2-express">2.2 Express</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Express</dfn> is a small framework for writing web servers. Think of a reception desk: each kind of visitor has a window (a <dfn>route</dfn>, such as "photos go here"), and before reaching it they pass checks at the door: do you have a pass, are you coming too often, is your parcel too big.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Version 5. The routes form an <dfn>API</dfn> (application programming interface: the list of requests a program accepts). A single address such as <code>POST /api/photos</code> is an <dfn>endpoint</dfn>; <code>GET</code> asks for something, <code>POST</code> sends something new, <code>PUT</code> changes something. The checks are <dfn>middleware</dfn>: functions that run in order before the route's own code. Device routes use a rate limit, then the key check, then body parsing.</p>
+{{code:server/src/routes/device.js:18-20}}
+<p><span class="tag alt">Possible alternative</span> Fastify, or Node's bare <code>http</code> module with all checks written by hand.</p>
+</div>
+
+<h3 id="s2-mongo">2.3 MongoDB with Mongoose</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>A <dfn>database</dfn> keeps information safely so it survives restarts. <dfn>MongoDB</dfn> stores each record as a <dfn>document</dfn>, like a filled-in form, and keeps forms of one kind in a <dfn>collection</dfn>, like a labelled drawer. <dfn>Mongoose</dfn> is a library that defines what a valid form looks like, so nonsense is rejected.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>MongoDB Community runs locally on <code>127.0.0.1:27017</code> (<code>127.0.0.1</code> always means "this same computer"). Mongoose supplies a <dfn>schema</dfn> per collection (fields, types, allowed values) and <dfn>indexes</dfn> (like a book's index, to find records quickly). The project depends on MongoDB's <code>findOneAndUpdate</code>, which finds and changes one record in a single indivisible (<dfn>atomic</dfn>) step; section 6 shows why that matters for matching photos to events. The photo files themselves are not in the database: only their file names are.</p>
+<p><span class="tag">Recorded</span> Part of the familiar MERN stack, run locally. <span class="tag inf">Our reading</span> The alarm-email rate limit is calculated from stored photo records, so restarting the server does not reset it.</p>
+<p><span class="tag alt">Possible alternative</span> A relational database such as SQLite or PostgreSQL (data in strict tables).</p>
+</div>
+
+<h3 id="s2-react">2.4 React with Vite, and serving everything on one port</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>React</dfn> is a library for building web pages out of reusable pieces (<dfn>components</dfn>), such as "device card" or "timeline row". When the data changes, React redraws only what is needed. <dfn>Vite</dfn> is the workshop tool: while developing, it shows changes instantly; when finished, it runs a <dfn>build</dfn>, which packs the source files into a few small files a browser can load. It is like writing a recipe with notes and drawings, then printing a clean, compact copy for the kitchen.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="Build step and one port serving">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<g fill="none" stroke="#000" stroke-width="1.5">
+  <rect x="10" y="44" width="160" height="70" rx="6"/>
+  <rect x="300" y="44" width="160" height="70" rx="6"/>
+  <rect x="590" y="30" width="160" height="98" rx="6" stroke-width="2.5"/>
+  <rect x="10" y="212" width="160" height="70" rx="6" stroke-dasharray="6 4"/>
+  <rect x="300" y="212" width="160" height="70" rx="6" stroke-dasharray="6 4"/>
+  <rect x="590" y="212" width="160" height="70" rx="6" stroke-dasharray="6 4"/>
+  <path d="M170 79H300" marker-end="url(#a2)"/>
+  <path d="M460 79H590" marker-end="url(#a2)"/>
+  <path d="M170 247H300" marker-end="url(#a2)"/>
+  <path d="M460 247H590" marker-end="url(#a2)"/>
+</g>
+<g font-size="12.5" text-anchor="middle">
+  <text x="10" y="20" font-weight="700" text-anchor="start">Normal use (one program, one port)</text>
+  <text x="90" y="72" font-weight="700">client/src/</text><text x="90" y="92">source code</text>
+  <text x="235" y="69">npm run build</text><text x="235" y="97" font-size="11">(Vite)</text>
+  <text x="380" y="72" font-weight="700">client/dist/</text><text x="380" y="92">finished files</text>
+  <text x="525" y="69">served by</text><text x="525" y="97" font-size="11">express.static</text>
+  <text x="670" y="56" font-weight="700">Express :5000</text><text x="670" y="76">dashboard</text><text x="670" y="94">+ /api</text><text x="670" y="112">+ /socket.io</text>
+  <text x="10" y="188" font-weight="700" text-anchor="start">While developing the dashboard (two programs)</text>
+  <text x="90" y="241" font-weight="700">Browser</text><text x="90" y="261">on the laptop</text>
+  <text x="235" y="237">localhost:5173</text>
+  <text x="380" y="241" font-weight="700">Vite dev server</text><text x="380" y="261">instant reload</text>
+  <text x="525" y="237">proxies /api,</text><text x="525" y="265">/socket.io</text>
+  <text x="670" y="241" font-weight="700">Express :5000</text><text x="670" y="261">API</text>
+</g>
+</svg>
+<figcaption>Figure 2. The build step, and the two ways of running the dashboard.</figcaption>
+</figure>
+
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><code>npm run build</code> in <code>client/</code> writes <code>client/dist</code>. If <code>client/dist/index.html</code> exists, Express serves that folder, so the page, API and live connection share one <dfn>origin</dfn> (same protocol, address and port). That means no <dfn>CORS</dfn> setup (the browser's rules for pages calling a different origin) and the login cookie just works. Files in <code>assets/</code> have a content-based code in their names, so browsers may keep them for a year; <code>index.html</code> is rechecked every time. A <dfn>SPA fallback</dfn> (single-page application: one HTML page that changes itself) returns <code>index.html</code> for page addresses, but never for <code>/api</code>, <code>/socket.io</code>, <code>/uploads</code> or file-like paths.</p>
+{{code:server/src/app.js:37-42}}
+<p><code>client/dist</code> is not stored in git, and it must be rebuilt after any change in <code>client/</code>. During development Vite listens only on <code>127.0.0.1:5173</code> and <dfn>proxies</dfn> (forwards) API calls to port 5000.</p>
+<p><span class="tag">Recorded</span> "In production Express serves the built React app, so the whole thing is one port." <span class="tag alt">Possible alternatives</span> Plain HTML and JavaScript without a build step; Next.js; Vue.</p>
+</div>
+
+<h3 id="s2-tailwind">2.5 Tailwind CSS and shadcn/ui</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>CSS</dfn> is the language that sets colours, sizes and layout of web pages. <dfn>Tailwind</dfn> offers many small ready-made style labels you stick directly on page elements. <dfn>shadcn/ui</dfn> is a set of ready-designed parts (buttons, cards, pop-up windows) that are copied into your project, so you own and can edit them.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>Tailwind version 4 runs as a Vite plugin. The copied components live in <code>client/src/components/ui/</code> (badge, button, card, dialog, input, label, skeleton); icons come from <code>lucide-react</code>. The theme in <code>client/src/index.css</code> is dark and neutral, with colour reserved for meaning.</p>
+{{code:client/src/index.css:6-6}}
+<p><span class="tag">Recorded</span> Dark neutral theme, <dfn>mobile-first</dfn> (designed for a phone screen first). <span class="tag inf">Our reading</span> Ready-made accessible parts without designing each from nothing. <span class="tag alt">Possible alternatives</span> Hand-written CSS, Bootstrap, Material UI.</p>
+</div>
+
+<h3 id="s2-socket">2.6 Socket.IO and WebSockets, compared with polling</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Polling</dfn> means asking again and again: "Anything new? Anything new?" A <dfn>WebSocket</dfn> is more like a phone call that stays open, so the server can speak the moment something happens. <dfn>Socket.IO</dfn> is a library that manages such open lines and redials automatically if they drop.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The server pushes three messages to the dashboard: <code>device:status</code>, <code>event:new</code> and <code>photo:new</code>. Socket.IO can start over ordinary HTTP requests and then upgrade to a WebSocket. A connection is accepted only with a valid login cookie. Because messages sent while disconnected are missed, the dashboard re-downloads the data on every reconnect.</p>
+{{code:server/src/realtime.js:23-28}}
+<p>The project uses <strong>both</strong> techniques, each where it fits:</p>
+<table>
+<thead><tr><th>Link</th><th>Method</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Server → dashboard</td><td>Push (Socket.IO)</td><td><span class="tag inf">Our reading</span> New events should appear at once without the page asking repeatedly.</td></tr>
+<tr><td>S3 → server (to learn arm/disarm)</td><td>Polling every 3 s</td><td><span class="tag">Recorded</span> The server then never needs to know the board's address. Explained in section 8.</td></tr>
+</tbody>
+</table>
+<p><span class="tag alt">Possible alternatives</span> Dashboard polling every few seconds; Server-Sent Events (one-way push over HTTP).</p>
+</div>
+
+<h3 id="s2-jwt">2.7 Login: a JWT in an httpOnly cookie</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>After you type your password, the server hands your browser a stamped wristband that is valid for 7 days. The browser shows it automatically with each request. The stamp cannot be forged without the server's secret. A <dfn>cookie</dfn> is a small piece of data the browser stores for a website; a <dfn>JWT</dfn> (JSON Web Token) is the stamped wristband. (<dfn>JSON</dfn> is a simple text format for data, such as <code>{"type":"tripped"}</code>.)</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The token is signed with <code>JWT_SECRET</code> using <dfn>HS256</dfn> (a signature made with one shared secret). It holds the user's database id and an expiry, and is stored in a cookie named <code>session</code>.</p>
+{{code:server/src/routes/auth.js:22-24}}
+<ul>
+<li><code>httpOnly</code>: scripts on the page cannot read the cookie, so injected script cannot steal it.</li>
+<li><code>SameSite=Strict</code>: other websites cannot make your browser send it. This defends against <dfn>CSRF</dfn> (cross-site request forgery: another site acting in your name).</li>
+<li>Not <code>Secure</code>: a Secure cookie is sent only over encrypted connections, and this LAN dashboard is plain HTTP.</li>
+</ul>
+<p>The server keeps no list of sessions. Logging out removes the cookie from the browser, but a token that had been copied would remain valid until it expires.</p>
+<p><span class="tag alt">Possible alternatives</span> Server-side sessions (can be cancelled, but need storage); a token kept in the page's <code>localStorage</code> (readable by any script on the page).</p>
+</div>
+
+<h3 id="s2-scrypt">2.8 Password hashing with scrypt</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The password is never stored. Instead the server stores a <dfn>hash</dfn>: a scrambled fingerprint that is easy to make from the password and practically impossible to turn back. At login the server fingerprints what you typed and compares. A random <dfn>salt</dfn> mixed in means that two equal passwords still get different fingerprints.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><dfn>scrypt</dfn> is a deliberately slow, memory-hungry hashing function, which makes mass guessing expensive. It is built into Node. A 16-byte random salt and a 64-byte result are stored as <code>scrypt$&lt;salt&gt;$&lt;hash&gt;</code>, and compared in constant time.</p>
+{{code:server/src/auth/password.js:9-13}}
+<p><span class="tag">Recorded</span> It ships with Node, so there is no native <code>bcrypt</code> package to compile on Windows. <span class="tag alt">Possible alternative</span> Argon2.</p>
+</div>
+
+<h3 id="s2-mail">2.9 Nodemailer (email)</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Nodemailer</dfn> is a library that lets the server send an email itself, like a mail program with no window. It signs in to Gmail with an <dfn>app password</dfn>: a special password for one program, which can be cancelled without changing your real one.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>It speaks <dfn>SMTP</dfn> (the standard protocol for sending mail) to Gmail on port 465, encrypted with <dfn>TLS</dfn> from the first byte. The message is plain text with the JPEG attached and a link to the dashboard. <dfn>JPEG</dfn> is the common compressed photo format. Settings come from <code>server/.env</code>; if they are blank, server email is simply off. Details are in section 7.</p>
+<p><span class="tag">Recorded</span> Telegram is blocked in the country where the project is used, while Google services work. <span class="tag alt">Possible alternatives</span> A paid email service; SMS; phone push notifications.</p>
+</div>
+
+<h3 id="s2-drive">2.10 Google Apps Script and Drive</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>Google Apps Script</dfn> lets you host a small program inside Google's services. Ours is like a helper at Google: the server hands it a photo, it files a copy in Drive and, only when asked, sends an email.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The server posts JSON containing a secret key, the sensor name, a <code>notify</code> flag and the photo as <dfn>base64</dfn> (binary data written as text, about one third larger).</p>
+{{code:server/src/services/driveForward.js:26-33}}
+<p><code>notify</code> is true only when the server's own email did not go out. An HTTP status of 200 or 302 is recorded as <code>sent</code>; this shows the request was accepted, and does not by itself prove a file appeared in Drive. <strong>The script's own source code is not in this repository</strong>, so this document describes only what the server sends to it.</p>
+<p><span class="tag">Recorded</span> History: at first the camera itself uploaded base64 photos straight to the script. In Phase 2 the camera was changed to send only to the server, and the existing script was kept for the Drive copy.</p>
+</div>
+
+<h3 id="s2-http">2.11 Plain HTTP on the home network, and its limits</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p><dfn>HTTPS</dfn> is HTTP inside a sealed envelope (<dfn>encryption</dfn>). Plain HTTP is a postcard: whoever handles it can read it. Inside this project's home network, messages travel as postcards.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><span class="tag">Recorded</span> Sending the camera's raw JPEG over plain HTTP on the LAN needs no TLS and no base64, and HTTPS is noted as a later phase. <span class="tag inf">Our reading</span> Setting up a trusted certificate for a private address that changes with the network would add considerable work.</p>
+<p><strong>What this means.</strong> Someone who has joined the WiFi and can capture its traffic could read the password at login, the session cookie, the device key, the camera's trigger key (which is part of the web address) and the photos. With those they could view photos, send fake events or disarm the tripwire. The design assumes a trusted home network protected by a strong WiFi password. Section 12 lists the protections and gaps in full.</p>
+<p><span class="tag alt">Possible alternative</span> HTTPS with a locally trusted certificate.</p>
+</div>
+
+<h3 id="s2-fw">2.12 Arduino tools for the boards</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The board programs are written with the <dfn>Arduino IDE</dfn> (an editor that also loads programs onto boards, called <dfn>flashing</dfn> or uploading). The language is a form of <dfn>C++</dfn>.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p><span class="tag">Recorded</span> Arduino-ESP32 core version 2.0.17 (the support package for these chips), chosen for camera compatibility. Libraries used: <code>WiFi</code>, <code>HTTPClient</code>, <code>ESPmDNS</code>, and on the camera <code>WebServer</code> and <code>esp_camera</code>. Private settings live in each sketch's <code>secrets.h</code>, which git ignores.</p>
+</div>
+</section>

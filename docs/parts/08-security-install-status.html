@@ -1,0 +1,156 @@
+<section class="chapter" id="s12">
+<h2>12. Security design</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The photos are of a private home, so the question is "who can see them, and who can switch the alarm off?". There are good locks on the doors, but the conversations inside the home network are not whispered: someone already on your WiFi with the right tools could overhear them.</p>
+</div>
+<h3 id="s12-prot">12.1 What is protected</h3>
+<table class="small">
+<thead><tr><th>Area</th><th>Protection</th></tr></thead>
+<tbody>
+<tr><td>Password</td><td>Stored only as a salted scrypt hash; at least 12 characters when created; typed hidden, never a command argument. One admin only.</td></tr>
+<tr><td>Guessing</td><td>10 login attempts per 15 minutes per address. A wrong username takes as long as a wrong password.</td></tr>
+<tr><td>Session</td><td>Signed token, algorithm fixed to HS256, 7 days; cookie <code>httpOnly</code> and <code>SameSite=Strict</code>; <code>JWT_SECRET</code> at least 32 characters.</td></tr>
+<tr><td>Live channel</td><td>Refused without a valid cookie.</td></tr>
+<tr><td>Arm/disarm</td><td>Login cookie required (the board key is not enough); only JSON accepted, a second barrier against CSRF; disarm refused when offline.</td></tr>
+<tr><td>Boards</td><td>Shared key compared in constant time (so response timing reveals nothing); 60 requests per minute; only known device names.</td></tr>
+<tr><td>Input</td><td>Allowed values checked; size caps (2 KB messages, 1 MB photos); JPEG opening bytes checked.</td></tr>
+<tr><td>Errors and logs</td><td>Internal errors are not shown to callers; mail and Drive errors are shortened and free of secrets.</td></tr>
+</tbody>
+</table>
+
+<h3 id="s12-photo">12.2 The photo route, and why uploads/ is never public</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>If the photo folder were simply opened to the web, anyone who guessed or saw a file name could view pictures of your home without logging in. So the folder has no door of its own.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li>Only <code>client/dist</code> is served as static files.</li>
+<li><code>GET /api/photos/:id/file</code> requires the cookie. The caller sends an id that must be 24 hexadecimal characters; the file name comes from the database, so <dfn>path traversal</dfn> (tricks like <code>../../</code> to reach other files) is impossible.</li>
+<li>File names contain random characters.</li>
+<li><code>Cache-Control: private, no-cache</code>: the browser must ask again each time, so a signed-out browser is refused. <code>nosniff</code> stops the browser guessing a different file type.</li>
+</ul>
+</div>
+
+<h3 id="s12-secrets">12.3 Secrets handling</h3>
+<p>Server secrets are in <code>server/.env</code>, board secrets in <code>firmware/&lt;sketch&gt;/secrets.h</code>. Both are ignored by git, with templates committed. Mail and Google credentials stay on the laptop and are not in the firmware.</p>
+
+<h3 id="s12-limits">12.4 Known limits: what is not protected</h3>
+<table class="small">
+<thead><tr><th>Gap</th><th>Consequence</th></tr></thead>
+<tbody>
+<tr><td>Plain HTTP on the LAN</td><td>Passwords, cookie, keys and photos can be read by someone capturing WiFi traffic.</td></tr>
+<tr><td>One shared device key</td><td>Anyone who has it can pretend to be either board: fake events, fake photos (which send emails), a fake heartbeat with <code>reset</code> or a false state.</td></tr>
+<tr><td>Replies are not authenticated to the board</td><td>Someone able to impersonate the server on the LAN could answer "disarmed".</td></tr>
+<tr><td>Trigger key is in the web address</td><td>Readable on the network; the camera has no attempt limit.</td></tr>
+<tr><td>Logout does not cancel tokens</td><td>A copied token works until it expires; changing <code>JWT_SECRET</code> logs everyone out. An already open live connection is not re-checked.</td></tr>
+<tr><td>Limits kept in memory</td><td>Login and device rate limits restart with the server.</td></tr>
+<tr><td>Data on the laptop</td><td>Photos are not encrypted on disk and are never deleted automatically. The local database is used without its own password in the example settings.</td></tr>
+<tr><td>Google services</td><td>When enabled, photos leave the house and are subject to the Google account's security.</td></tr>
+<tr><td>Physical and radio attacks</td><td>Cutting power, jamming WiFi or covering the sensor is not specifically detected. An offline board is visible on the dashboard but sends no email.</td></tr>
+</tbody>
+</table>
+<p>Suitable for a student project on a trusted home network. It is not a certified security product.</p>
+</section>
+
+<section class="chapter" id="s13">
+<h2>13. Install, configure and run</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>Install the tools, fill in the private settings, create your password, build the web page, start the server, then load the programs onto the two boards. A <dfn>terminal</dfn> is a window where you type commands.</p>
+</div>
+<h3 id="s13-need">13.1 What you need</h3>
+<ul>
+<li>Windows laptop with a current Node.js LTS release (includes npm) and MongoDB Community running as a service.</li>
+<li>Arduino IDE 2.3.x with the Arduino-ESP32 core 2.0.17.</li>
+<li>A 2.4 GHz WiFi network for both boards and the laptop.</li>
+</ul>
+<h3 id="s13-server">13.2 Server</h3>
+<pre>cd server
+npm install
+copy .env.example .env
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"   # for DEVICE_KEY
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # for JWT_SECRET</pre>
+<pre># server/.env  (placeholders only)
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/intrusion
+DEVICE_KEY=&lt;LONG_RANDOM_STRING&gt;
+DEVICE_IDS=s3,cam1
+JWT_SECRET=&lt;LONGER_RANDOM_STRING&gt;
+UPLOAD_DIR=./uploads
+APPS_SCRIPT_URL=&lt;OPTIONAL&gt;
+APPS_SCRIPT_SECRET=&lt;OPTIONAL&gt;
+SMTP_USER=&lt;GMAIL_ADDRESS, OPTIONAL&gt;
+SMTP_APP_PASSWORD=&lt;GMAIL_APP_PASSWORD, OPTIONAL&gt;
+ALERT_TO=&lt;RECIPIENT, default is SMTP_USER&gt;
+DASHBOARD_URL=&lt;OPTIONAL&gt;</pre>
+<p>A Gmail app password requires 2-Step Verification. Then:</p>
+<pre>npm run create-admin -- &lt;USERNAME&gt;      # asks for a password of 12+ characters
+npm run test-email                      # optional: one test mail</pre>
+<h3 id="s13-run">13.3 Dashboard, and start</h3>
+<pre>cd client
+npm install
+npm run build          # repeat after any change in client/
+cd ..\server
+npm start              # use start, not dev, while the boards are running</pre>
+<p>The server prints its addresses. Open <code>http://localhost:5000</code> on the laptop or <code>http://&lt;LAPTOP_IP&gt;:5000</code> on a phone on the same WiFi.</p>
+<h3 id="s13-fw">13.4 Firewall</h3>
+<p>A <dfn>firewall</dfn> blocks unwanted incoming connections. Open port 5000 for the home network only (Administrator PowerShell):</p>
+<pre>New-NetFirewallRule -DisplayName "IntrusionAlert server (TCP 5000)" -Direction Inbound -Protocol TCP `
+  -LocalPort 5000 -Action Allow -Profile Private,Public -RemoteAddress LocalSubnet</pre>
+<h3 id="s13-boards">13.5 Boards</h3>
+<ol>
+<li>In each sketch folder copy <code>secrets.example.h</code> to <code>secrets.h</code> and fill in <code>&lt;WIFI_NAME&gt;</code>, <code>&lt;WIFI_PASSWORD&gt;</code>, <code>&lt;TRIGGER_KEY&gt;</code>, <code>&lt;LAPTOP_IP&gt;</code> and the same <code>&lt;DEVICE_KEY&gt;</code> as the server.</li>
+<li>S3: board "ESP32S3 Dev Module", USB CDC On Boot disabled, 16M flash, OPI PSRAM, upload speed 115200, COM (CH343) USB port.</li>
+<li>Camera: board "AI Thinker ESP32-CAM", partition Huge APP, on its programmer board. Press RESET after uploading.</li>
+<li>Serial Monitor at 115200. Expect, on the camera: <code>Boot test uploaded</code>, <code>Heartbeat HTTP status: 200</code>. On the S3: <code>Armed. Break the beam to test.</code>, then <code>Server link OK (desired: armed)</code>.</li>
+</ol>
+<h3 id="s13-trouble">13.6 Troubleshooting</h3>
+<table class="small">
+<thead><tr><th>Symptom</th><th>Likely cause and fix</th></tr></thead>
+<tbody>
+<tr><td>Buzzer sounds but nothing on dashboard, no email</td><td>Wrong <code>SERVER_HOST</code> after a network change, or firewall. Check <code>/api/health</code> from a phone, update, re-upload.</td></tr>
+<tr><td>Server will not start</td><td>Missing or weak setting (message names it), or MongoDB not running.</td></tr>
+<tr><td>S3 says beam not detected</td><td>Aim the laser, shade the sensor, check the sensor module, type <code>r</code>.</td></tr>
+<tr><td>Camera init failed</td><td>Press RESET; check power.</td></tr>
+<tr><td>Upload error <code>-3</code>, restarts</td><td>Weak USB supply or WiFi signal.</td></tr>
+<tr><td>"Camera not found"</td><td>Camera off or on another network; or set <code>CAM_IP_MANUAL</code>.</td></tr>
+<tr><td>No email, but photo on dashboard</td><td>See the server's log line: <code>sent</code>, <code>failed</code>, or <code>limited</code>; check Spam; try <code>npm run test-email</code>.</td></tr>
+<tr><td>Dashboard shows an old version</td><td>Rebuild with <code>npm run build</code>.</td></tr>
+</tbody>
+</table>
+<p>Safety: the laser is in the 5 mW class. Never aim it at eyes.</p>
+</section>
+
+<section class="chapter" id="s14">
+<h2>14. Status and limitations</h2>
+<h3 id="s14-verified">14.1 What has been verified, and by what evidence</h3>
+<table class="small">
+<thead><tr><th>Item</th><th>Status</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>Phase 1 server</td><td>Built; basis of later phases</td><td>git history</td></tr>
+<tr><td>Phase 2 firmware and server</td><td>Verified on real boards, including server-off and lost-event cases</td><td>project notes; commit <code>b81f2c9</code></td></tr>
+<tr><td>Phase 3 dashboard</td><td>Verified with real boards and a phone</td><td>project notes</td></tr>
+<tr><td>Phase 4 server and button logic</td><td>Automated tests pass (18 server, 16 client)</td><td>test run while writing this document</td></tr>
+<tr><td>Phase 4 S3 firmware on the board</td><td>Uploaded and worked</td><td>confirmed by the project owner; not yet recorded in git</td></tr>
+<tr><td>Real alarm email with photo and link</td><td>Worked</td><td>confirmed by the project owner</td></tr>
+<tr><td>A full case-by-case arm/disarm check on hardware; fallback with a wrong mail password on the real setup</td><td>No record. The fallback is covered by an automated test with a fake mail server.</td><td></td></tr>
+<tr><td>Light sensor module</td><td>The owner reports faulty readings and is replacing it. Until then, detection reliability should not be assumed.</td><td>owner's report</td></tr>
+</tbody>
+</table>
+<p><strong>Documents that lag behind:</strong> at the time of writing, <code>README.md</code> and <code>CLAUDE.md</code> (and the last firmware commit message) still describe the Phase 4 firmware as not verified.</p>
+<h3 id="s14-lim">14.2 Limitations</h3>
+<ul>
+<li>One sensor and one zone; one user.</li>
+<li>Works only on the home network; no access from outside.</li>
+<li>Depends on the laptop for photos, history and alerts; nothing is queued while it is off.</li>
+<li>The server address is fixed in firmware and must be updated when it changes.</li>
+<li>At most one triggered photo per 30 s; failed uploads and emails are not retried (apart from the email fallback).</li>
+<li>The camera may miss a very fast intruder; no delay was measured.</li>
+<li>No recognition of what is in the photo: a cat and a person look the same to the system.</li>
+</ul>
+<h3 id="s14-next">14.3 What comes next</h3>
+<p><strong>Phase 5 (not started):</strong> a door (reed) switch, a motion (PIR) sensor, a flame sensor (the first module was destroyed in testing and needs replacing) and a small OLED status display. The server already accepts the sensor names; firmware, wiring and any display text still have to be written. <strong>Later idea, not decided:</strong> automatic recognition of the photo's content; the notes require checking availability and exactly what would leave the laptop first.</p>
+</section>

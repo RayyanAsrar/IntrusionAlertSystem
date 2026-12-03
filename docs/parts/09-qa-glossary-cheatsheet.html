@@ -1,0 +1,137 @@
+<section class="chapter" id="s15">
+<h2>15. Questions a teacher might ask</h2>
+<p><strong>Why two boards?</strong> The camera board has few free pins and is busy while uploading. Separating them keeps the tripwire independent of the camera.</p>
+<p><strong>Does the alarm work without the laptop?</strong> Buzzer and camera trigger yes (while WiFi is up). The photo cannot be saved, and there is no log or email.</p>
+<p><strong>Why does the S3 call the camera directly?</strong> So the trigger does not depend on the server. The server only observes, records and alerts.</p>
+<p><strong>How do you avoid false alarms from noise?</strong> Averaged readings, a threshold measured at start-up, and three low readings in a row.</p>
+<p><strong>What if the beam is mis-aimed at start-up?</strong> The gap is below 300, so the board refuses to arm and reports "not armed".</p>
+<p><strong>What if the photo arrives before the event?</strong> The event, arriving second, claims the recent unpaired photo. Pairing works in both directions within 10 s.</p>
+<p><strong>What does "atomic" give you?</strong> Finding an unclaimed record and claiming it is one step, so two uploads cannot take the same one.</p>
+<p><strong>Why 10 seconds and not 30?</strong> With 30 s, real hardware showed a new photo attaching to an older event that never received one.</p>
+<p><strong>Why not WebSockets to the board?</strong> A 3-second request is simple, survives restarts on either side, and needs no board address on the server. The cost is a few seconds of delay.</p>
+<p><strong>Could the system stay disarmed by accident?</strong> Restarting arms it; 30 s without the server arms it; disarm is refused for an offline board. A disarm left in place while everything is connected does stay until you press Arm.</p>
+<p><strong>How are passwords stored?</strong> As salted scrypt hashes, compared in constant time.</p>
+<p><strong>Why a cookie instead of localStorage?</strong> An <code>httpOnly</code> cookie cannot be read by page scripts, and the browser sends it with image requests and the live connection automatically.</p>
+<p><strong>Is it secure?</strong> Reasonably for a trusted home network. The main gap is plain HTTP; the shared device key is the second.</p>
+<p><strong>Why MongoDB and not SQL?</strong> Familiarity with the MERN stack; the data is a few simple record types. A relational database would also work.</p>
+<p><strong>How do you prevent two emails?</strong> One pipeline in sequence; Google is told to email only if our own send did not happen.</p>
+<p><strong>What if someone waves at the beam repeatedly?</strong> The alarm latches, the camera rests 30 s between triggered photos, and email is limited to one per 25 s and 50 per day.</p>
+<p><strong>How did you test without hardware?</strong> A simulator, and automated tests against a real server with a throwaway database and fake mail and Google services.</p>
+<p><strong>What is the weakest point?</strong> Dependence on the laptop and the home WiFi, unencrypted local traffic, and the light sensor, which currently needs replacing.</p>
+<p><strong>What would you improve first?</strong> Replace the sensor, add HTTPS and per-device keys, keep a photo on the camera when the server is unreachable, and find the server automatically instead of by fixed address. (These are suggestions, not planned work.)</p>
+</section>
+
+<section class="chapter" id="s16">
+<h2>16. Glossary</h2>
+<table class="small">
+<thead><tr><th style="width:24%">Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>ADC</td><td>Converts a voltage into a number.</td></tr>
+<tr><td>Administrator</td><td>The account allowed to see and control the system.</td></tr>
+<tr><td>API / endpoint</td><td>The list of requests a program accepts / one such address.</td></tr>
+<tr><td>App password</td><td>A separate Google password for one program.</td></tr>
+<tr><td>Architecture</td><td>The parts of a system and how they connect.</td></tr>
+<tr><td>Arduino IDE</td><td>Editor used to write and upload board programs.</td></tr>
+<tr><td>Arm / disarm</td><td>Switch watching on / off.</td></tr>
+<tr><td>Atomic</td><td>Happens completely as one indivisible step.</td></tr>
+<tr><td>Automated test</td><td>A program that checks another program's behaviour.</td></tr>
+<tr><td>Back end / server</td><td>The program that answers requests.</td></tr>
+<tr><td>Base64</td><td>Binary data written as text.</td></tr>
+<tr><td>Build</td><td>Turning source files into the files actually served.</td></tr>
+<tr><td>C++</td><td>The programming language of the board sketches.</td></tr>
+<tr><td>Client / front end</td><td>The program that makes requests; here the web page.</td></tr>
+<tr><td>Commit / git</td><td>A saved version / the tool that records versions.</td></tr>
+<tr><td>Component</td><td>A reusable piece of a React page.</td></tr>
+<tr><td>Cookie</td><td>Small data a browser stores and sends back to a site.</td></tr>
+<tr><td>Cooldown</td><td>Enforced rest period between actions.</td></tr>
+<tr><td>Core</td><td>One processor inside a chip.</td></tr>
+<tr><td>CORS</td><td>Browser rules for calls between different origins.</td></tr>
+<tr><td>CSRF</td><td>Another website acting with your login.</td></tr>
+<tr><td>CSS / Tailwind / shadcn/ui</td><td>Page styling language / a style toolkit / ready-made page parts.</td></tr>
+<tr><td>Cursor</td><td>A bookmark for "give me the next page".</td></tr>
+<tr><td>Data model / schema</td><td>What is stored / the rules for one record type.</td></tr>
+<tr><td>Database / MongoDB / Mongoose</td><td>Organised storage / the database used / the library for talking to it.</td></tr>
+<tr><td>Document / collection</td><td>One MongoDB record / a group of the same kind.</td></tr>
+<tr><td>Debounce</td><td>Requiring a signal to persist before believing it.</td></tr>
+<tr><td>ES modules</td><td>The modern way JavaScript files import each other.</td></tr>
+<tr><td>ESP32</td><td>A family of small WiFi-capable microcontrollers.</td></tr>
+<tr><td>Express / route / middleware</td><td>Web server framework / a rule for one address / a step run before it.</td></tr>
+<tr><td>Firewall</td><td>Filter for incoming network connections.</td></tr>
+<tr><td>Firmware / sketch</td><td>Software on a board / one Arduino program.</td></tr>
+<tr><td>Flashing</td><td>Uploading a program to a board.</td></tr>
+<tr><td>FreeRTOS / task</td><td>Tiny operating system / one thing it runs alongside others.</td></tr>
+<tr><td>Function</td><td>A named block of instructions.</td></tr>
+<tr><td>GPIO / pin</td><td>A contact the program can read or switch.</td></tr>
+<tr><td>Google Apps Script</td><td>Small programs hosted by Google.</td></tr>
+<tr><td>Hash / salt</td><td>One-way fingerprint / random extra mixed into it.</td></tr>
+<tr><td>Header</td><td>A labelled line sent along with a request.</td></tr>
+<tr><td>Heartbeat</td><td>Regular "I am alive" message.</td></tr>
+<tr><td>HS256</td><td>Token signature made with a shared secret.</td></tr>
+<tr><td>HTTP / HTTPS</td><td>Web request language / the same, encrypted.</td></tr>
+<tr><td>Encryption / TLS</td><td>Scrambling so others cannot read / the standard way of doing it online.</td></tr>
+<tr><td>Index</td><td>Database structure for fast lookup.</td></tr>
+<tr><td>IP address / port</td><td>A device's network number / a numbered door on it.</td></tr>
+<tr><td>JavaScript / Node.js / npm</td><td>Language / engine running it outside the browser / its package manager.</td></tr>
+<tr><td>JPEG</td><td>Compressed photo format.</td></tr>
+<tr><td>JSON / JWT</td><td>Text data format / signed login token.</td></tr>
+<tr><td>LAN / WiFi</td><td>Local network / wireless version of it.</td></tr>
+<tr><td>Latch</td><td>Stays on until deliberately cleared.</td></tr>
+<tr><td>LDR</td><td>Light-dependent resistor: the light sensor.</td></tr>
+<tr><td>Level-triggered</td><td>Acting on the current wish, not on a one-off signal.</td></tr>
+<tr><td>Library / package</td><td>Reusable code written by others.</td></tr>
+<tr><td>mDNS</td><td>Finding devices on a LAN by name.</td></tr>
+<tr><td>MERN stack</td><td>MongoDB, Express, React, Node.js; a stack is a set of technologies.</td></tr>
+<tr><td>Microcontroller</td><td>A tiny computer on one chip.</td></tr>
+<tr><td>Mobile-first</td><td>Designed for phone screens first.</td></tr>
+<tr><td>Nodemailer / SMTP</td><td>Email library / email sending protocol.</td></tr>
+<tr><td>Origin</td><td>Protocol, address and port of a web page.</td></tr>
+<tr><td>Path traversal</td><td>Trick to reach files outside the intended folder.</td></tr>
+<tr><td>Polling / pull / push</td><td>Asking repeatedly / the receiver fetches / the sender delivers.</td></tr>
+<tr><td>Proxy</td><td>A go-between that forwards requests.</td></tr>
+<tr><td>PSRAM</td><td>Extra working memory on the board.</td></tr>
+<tr><td>Rate limit</td><td>Maximum number of actions in a period.</td></tr>
+<tr><td>React / Vite</td><td>Page-building library / development and build tool.</td></tr>
+<tr><td>Repository</td><td>A project folder tracked by git.</td></tr>
+<tr><td>RSSI</td><td>WiFi signal strength.</td></tr>
+<tr><td>scrypt</td><td>Deliberately slow password hashing.</td></tr>
+<tr><td>Sequence diagram / workflow</td><td>Picture of messages over time / order of steps.</td></tr>
+<tr><td>Serial Monitor</td><td>Text window to a board over USB.</td></tr>
+<tr><td>Simulator</td><td>Stand-in for the real devices.</td></tr>
+<tr><td>Socket.IO / WebSocket</td><td>Library for / kind of permanently open two-way connection.</td></tr>
+<tr><td>SPA fallback</td><td>Returning the single page for any page address.</td></tr>
+<tr><td>State</td><td>The situation a system is in.</td></tr>
+<tr><td>Status code</td><td>Number summarising an HTTP result.</td></tr>
+<tr><td>Terminal</td><td>Window for typed commands.</td></tr>
+<tr><td>Timeout</td><td>Longest wait before giving up.</td></tr>
+<tr><td>volatile</td><td>C++ marker: this value can change from elsewhere.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="chapter newpage sheet" id="s17">
+<h2>17. Presentation cheat sheet (about five minutes)</h2>
+<h3>0:00 The idea (30 s)</h3>
+<p>"A normal alarm only makes noise. Ours also takes a photo, keeps a diary, shows it on our own web page and emails us. It runs on a laptop at home."</p>
+<h3>0:30 The parts (1 min)</h3>
+<p><strong>Laser board</strong> = the guard watching a beam of light. <strong>Camera board</strong> = the photographer. <strong>Laptop server</strong> = the office that files everything. <strong>Database</strong> = the filing cabinet. <strong>Dashboard</strong> = the window into the office, on our phone. <strong>Google</strong> = optional spare copy and backup messenger.</p>
+<h3>1:30 What happens in a break-in (1 min)</h3>
+<ol>
+<li>Beam broken three readings in a row: buzzer on, and it stays on.</li>
+<li>Laser board calls the camera: "photo now". Camera says OK and shoots.</li>
+<li>Laser board reports to the laptop; camera uploads the photo.</li>
+<li>Laptop staples the two together, whichever came first.</li>
+<li>Dashboard updates by itself; about five seconds later an email with the photo is sent.</li>
+</ol>
+<h3>2:30 Switching it off safely (1 min)</h3>
+<p>"The board asks the laptop every three seconds: anything for me? The button only records our wish; the screen shows what the board really did. If it restarts, or loses the laptop for 30 seconds while off, it switches itself back on."</p>
+<h3>3:30 Keeping it private (30 s)</h3>
+<p>"You need a password to see anything. Photos are not in a public folder. Honest limit: inside our home WiFi the traffic is not encrypted."</p>
+<h3>4:00 How we know it works (30 s)</h3>
+<p>"We made a fake device to test without hardware, 34 automated tests pass, and we checked on the real boards. Our light sensor has been giving faulty readings and is being replaced."</p>
+<h3>4:30 What is next (30 s)</h3>
+<p>"Door, motion and flame sensors and a small screen. They are planned, not built."</p>
+<div class="note">
+<span class="label">Remember</span>
+<p>Do not claim: multiple zones working today, cloud-free email (Google is involved), or that it works fully with the laptop off.</p>
+</div>
+</section>

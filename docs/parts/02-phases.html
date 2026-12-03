@@ -1,0 +1,77 @@
+<section class="chapter" id="s3">
+<h2>3. The four phases</h2>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The project was built like a house: first the foundations (a server that can receive things), then connecting the real devices, then a window to look inside (the dashboard), then comforts (email from our own server and an off switch). Each step was finished and checked before the next. Before Phase 1 a prototype already worked: the laser tripwire, the buzzer, the camera trigger, and photos sent to Google Drive.</p>
+</div>
+
+<flow caption="Figure 3. How the project grew.">
+Prototype: tripwire + buzzer; camera sends photo straight to Google
+Phase 1: server, database, device endpoints, simulator
+Phase 2: boards report to the server instead
+Phase 3: dashboard with login and live updates
+Phase 4: server-sent email and arm/disarm from the dashboard
+</flow>
+
+<h3 id="s3-p1">3.1 Phase 1: the server</h3>
+<p><strong>Built:</strong> settings checked at startup, a health check, the four database record types, three endpoints for the boards (heartbeat, event, photo), and a simulator that pretends to be the boards. A <dfn>heartbeat</dfn> is a short regular "I am alive" message.</p>
+<div class="tech">
+<span class="label">Technical detail</span>
+<ul>
+<li><strong>Fail early.</strong> <code>server/src/config.js</code> refuses to start if a required setting is missing or a key is too weak, "so a typo fails loudly now instead of mid-alarm".</li>
+<li><strong>Connect first, listen second.</strong> The server connects to MongoDB before accepting traffic, so it never takes data it cannot store.</li>
+<li><strong>Test without hardware.</strong> <code>scripts/simulate-device.js</code> was written in this phase (section 10).</li>
+</ul>
+</div>
+
+<h3 id="s3-p2">3.2 Phase 2: the real boards report to the server</h3>
+<p><strong>Built:</strong> the camera uploads to the server; the S3 posts events and heartbeats; secrets moved out of the program files; the server forwards photos to Google. <strong>Verified on the real boards</strong>, including with the server switched off and with a deliberately lost event.</p>
+<table>
+<thead><tr><th>Problem or question</th><th>Solution and reason</th></tr></thead>
+<tbody>
+<tr><td>The camera first sent photos to Google as base64 text over an encrypted link.</td><td>It now sends the raw JPEG to the laptop over plain HTTP: no conversion and no encryption work on the small board. It uploads to one place only.</td></tr>
+<tr><td>Google must not be able to slow down or break the alarm.</td><td>The server answers the camera first and forwards to Google a few seconds later, "fire-and-forget"; failures are only recorded.</td></tr>
+<tr><td>The photo and the "tripped" event are two separate messages and can arrive in either order.</td><td>Two-way pairing (section 6).</td></tr>
+<tr><td>If the S3's event message is lost, the email must still go out.</td><td>A photo tagged <code>trigger</code> counts as an alarm on its own.</td></tr>
+<tr><td>WiFi passwords and keys were at risk of being saved in git.</td><td>Each sketch reads a <code>secrets.h</code> that git ignores; a <code>secrets.example.h</code> shows what to fill in.</td></tr>
+</tbody>
+</table>
+<p>The project notes also record practical hardware lessons that affect the software's behaviour: the camera handles one job at a time; weak USB power or weak signal makes its WiFi unreliable; after uploading firmware its RESET button must be pressed or the camera may fail to start.</p>
+
+<h3 id="s3-p3">3.3 Phase 3: the dashboard behind a login</h3>
+<p><strong>Built:</strong> one administrator account, login, device status cards, a timeline with photo thumbnails, live updates, and Express serving the finished page. Per the notes it was tested with an automated (headless) browser on a throwaway database, then checked with the real boards and a phone. That browser test is not stored in the repository.</p>
+<table>
+<thead><tr><th>Problem or decision</th><th>Solution and reason</th></tr></thead>
+<tbody>
+<tr><td>The first plan put login in Phase 4.</td><td>It was built in Phase 3 instead. <span class="tag inf">Our reading</span> A page showing private home photos should never exist without a lock.</td></tr>
+<tr><td>Putting the device-key check on a whole group of routes would also have blocked the dashboard.</td><td>Checks are applied to each device route separately.</td></tr>
+<tr><td>A phone's clock can be minutes wrong.</td><td>The <em>server</em> decides who is online, and sends its own time so "last seen" is right.</td></tr>
+<tr><td>A dead board sends nothing, so nothing would announce that it died.</td><td>A watcher checks every 5 s and tells the dashboard when a device goes offline.</td></tr>
+<tr><td>Real-hardware finding: with a 30 s matching window, a new photo could attach to an <em>older</em> event that never got a photo.</td><td>The window was shortened to 10 s (commit <code>31d7fd0</code>).</td></tr>
+<tr><td>Usability.</td><td>12-hour clock, and clearer text for events that never received a photo.</td></tr>
+</tbody>
+</table>
+
+<h3 id="s3-p4">3.4 Phase 4: our own email, and arm/disarm</h3>
+<p><strong>Built:</strong> the server sends the alarm email itself, with Google as backup; a rate limit; automated tests; an Arm/Disarm button; new S3 firmware that checks in every 3 seconds. The project owner confirms the firmware was uploaded and worked and that a real alarm email arrived (section 14).</p>
+<table>
+<thead><tr><th>Problem or decision</th><th>Solution and reason</th></tr></thead>
+<tbody>
+<tr><td>Two possible email senders (our server and Google) could send two emails, or none.</td><td>They run in sequence: Google is asked to email only if our own email did not go out.</td></tr>
+<tr><td>Repeated triggers could flood the inbox.</td><td>At most one alert per 25 s and 50 per 24 h, counted from the database. 25 s rather than the camera's 30 s so that small timing differences do not block a real second alarm.</td></tr>
+<tr><td>The first plan was for the server to send commands to a small web server on the S3.</td><td>Changed: the S3 asks the server (polls). The server never needs the board's address (section 8).</td></tr>
+<tr><td>With one offline limit of 75 s, a dead tripwire would show as "armed" for over a minute.</td><td>The S3, which checks in every 3 s, is offline after 15 s; the camera keeps 75 s.</td></tr>
+<tr><td>A slow or dead server must not stop the tripwire watching.</td><td>The check-in runs on the chip's second processor core.</td></tr>
+</tbody>
+</table>
+
+<h3 id="s3-net">3.5 A recurring problem: the laptop's address changes</h3>
+<div class="plain">
+<span class="label">In plain words</span>
+<p>The boards are like someone posting letters to a fixed street address. If the laptop joins a different network, it "moves house", but the boards keep posting to the old address. The buzzer still sounds and the camera still clicks, but nothing reaches the laptop and no email is sent. This happened to us.</p>
+</div>
+<div class="tech">
+<span class="label">Technical detail</span>
+<p>The boards join only 2.4&nbsp;GHz WiFi, and <code>SERVER_HOST</code> is compiled into each sketch. After every network change: read the new address from the server's startup lines, edit both <code>secrets.h</code> files, upload both sketches, and test <code>http://&lt;LAPTOP_IP&gt;:5000/api/health</code> from a phone. Reserving the laptop's address in the home router reduces how often this is needed.</p>
+</div>
+</section>

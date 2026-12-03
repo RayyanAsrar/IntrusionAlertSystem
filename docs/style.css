@@ -1,0 +1,81 @@
+/* Black on white, readable, print friendly. Inlined into the HTML by build.js so the output is one file. */
+@page {
+  size: A4;
+  margin: 15mm 15mm 17mm;
+  @bottom-center { content: counter(page); font: 9pt "Segoe UI", Arial, sans-serif; color: #000; }
+}
+@page :first { @bottom-center { content: ""; } }
+
+* { box-sizing: border-box; }
+html { background: #fff; color: #000; }
+body { margin: 0 auto; max-width: 820px; padding: 24px; font: 11pt/1.55 "Segoe UI", Calibri, Arial, sans-serif; }
+
+h1, h2, h3, h4 { line-height: 1.25; break-after: avoid; }
+h1 { font-size: 24pt; margin: 0 0 8pt; }
+h2 { font-size: 17pt; margin: 34pt 0 10pt; padding-bottom: 5pt; border-bottom: 2pt solid #000; }
+h3 { font-size: 13pt; margin: 20pt 0 6pt; }
+h4 { font-size: 11pt; margin: 14pt 0 4pt; }
+p, ul, ol { margin: 0 0 8pt; }
+p, li { orphans: 3; widows: 3; }
+li { margin-bottom: 3pt; }
+a { color: #000; }
+
+dfn { font-style: normal; font-weight: 700; border-bottom: 1pt dotted #000; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.9em; overflow-wrap: anywhere; }
+
+figure { margin: 12pt 0; break-inside: avoid; }
+figcaption { font-size: 9.5pt; margin-top: 5pt; text-align: center; }
+svg { display: block; width: 100%; height: auto; max-height: 232mm; }
+svg text { font-family: "Segoe UI", Arial, sans-serif; fill: #000; }
+
+pre { margin: 6pt 0 10pt; padding: 8pt 10pt; border: 0.75pt solid #777; background: #f6f6f6; font: 8.6pt/1.45 Consolas, "Courier New", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+pre code { font-size: inherit; }
+.excerpt { margin: 8pt 0 12pt; break-inside: avoid; }
+.excerpt .src { font-size: 9pt; font-weight: 600; }
+.excerpt pre { margin: 2pt 0 0; }
+
+table { width: 100%; border-collapse: collapse; margin: 8pt 0 12pt; font-size: 9.8pt; }
+th, td { border: 0.75pt solid #777; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+th { background: #ececec; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+
+/* The two layers every topic gets. */
+.plain, .tech, .note { margin: 8pt 0 10pt; padding: 7pt 11pt 1pt; }
+.plain { border-left: 4pt solid #000; }
+.tech { border-left: 4pt double #000; }
+.note { border: 1pt solid #000; break-inside: avoid; }
+.label { display: block; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3pt; break-after: avoid; }
+
+.tag { display: inline-block; font-size: 7.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 4pt; border: 0.75pt solid #000; border-radius: 3pt; white-space: nowrap; vertical-align: 1pt; }
+.tag.inf { border-style: dashed; }
+.tag.alt { border-style: dotted; }
+
+.cover { min-height: 235mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.cover .sub { font-size: 13pt; }
+.cover .fill { margin-top: 36pt; line-height: 2.4; }
+.toc { break-before: page; }
+.toc ol { list-style: none; padding: 0; }
+.toc > ol > li { margin-top: 3pt; font-weight: 600; break-inside: avoid; }
+.toc ol ol { padding-left: 18pt; font-weight: 400; font-size: 10pt; }
+.toc ol ol li { margin: 0; line-height: 1.38; }
+.toc a { text-decoration: none; }
+.pending { font-weight: 400; font-style: italic; }
+section.chapter:first-of-type, section.newpage { break-before: page; }
+section.chapter:first-of-type > h2:first-child, section.newpage > h2:first-child { margin-top: 0; }
+.small { font-size: 9.2pt; }
+.sheet { font-size: 9.4pt; line-height: 1.38; }
+.sheet h3 { margin: 7pt 0 2pt; font-size: 10.5pt; }
+.sheet p, .sheet ol, .sheet ul { margin-bottom: 3pt; }
+.sheet li { margin-bottom: 0; }
+
+@media screen {
+  .cover { min-height: 70vh; }
+  section.chapter, .toc { margin-top: 48px; }
+}
+@media print {
+  body { max-width: none; padding: 0; font-size: 10pt; line-height: 1.45; }
+  h2 { margin-top: 22pt; }
+  h3 { margin-top: 13pt; }
+}
