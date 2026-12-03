@@ -4,9 +4,8 @@ A laser tripwire (ESP32-S3) trips a buzzer and triggers an ESP32-CAM to take a p
 MongoDB server logs events and stores photos. A login-protected React dashboard shows devices, events and photos live.
 Everything runs on one laptop on the home WiFi: no cloud.
 
-Status: Phases 1-3 are done (server, firmware, live dashboard). Phase 4 (server-sent email alerts, arm/disarm from the
-dashboard) is built and tested in software; the S3 firmware part still needs its real-board check. Local object
-detection (Phase 4b) is built and tested in software; it also needs the real-board check.
+Status: Phases 1-4b are done and working on the real boards: server, firmware, live dashboard, server-sent email
+alerts, arm/disarm from the dashboard, and local object detection on photos.
 See [CLAUDE.md](CLAUDE.md) for the full design and roadmap.
 
 ## Prerequisites

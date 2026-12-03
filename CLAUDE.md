@@ -45,8 +45,7 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   `armed|alarm|not armed|disarmed`, `reset:true` after boot/`r`/safe re-arm until acknowledged). The reply carries
   `desired: armed|disarmed`; `loop()` (core 1) alone drives laser/buzzer/calibration and acts on it. Disarmed = laser
   off, buzzer off, beam ignored; Arm = re-calibrate. Disarmed with no server reply for 30 s -> re-arms itself. Boot is
-  always armed. Server calls use short timeouts (1 s connect, 1.5 s total). **Phase 4 S3 firmware not yet verified on
-  the real board.**
+  always armed. Server calls use short timeouts (1 s connect, 1.5 s total). Phase 4 S3 firmware reported working on the real board.
 - ESP32-CAM (AI-Thinker, sits on an MB programmer board): serves `/trigger` (replies at once; the photo is taken in
   `loop()`), captures first, then POSTs the raw JPEG to `http://SERVER_HOST:5000/api/photos?deviceId=cam1&reason=...`
   (`trigger`, `boot` at startup, `manual` on Serial `p`). Heartbeat every 30 s. Cooldown 30 s. The camera uploads to
@@ -66,8 +65,8 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   label badges / "Analyzing…" per row, boxes on the photo dialog and an Analyze button. A Test recognition page (`#/test`, hash routing, header links) analyses any picture without saving it
   (the browser redraws it as a JPEG, max 1600 px, first). A Model page (`#/models`) switches between the registered models; the choice survives restarts. Checked in
   headless Edge.
-  **Not yet tried with the real boards**
-  (step-by-step checklist: README "Testing with the boards").
+  Reported working with the real boards (checklist: README "Testing with
+  the boards").
 - The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
 - Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
@@ -205,9 +204,10 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 2: alert pipeline (server email first, Apps Script `notify` only as fallback, rate limit 25 s / 50 per day), tests in `server/test` (`npm test`)
   - [x] step 3: server arm/disarm (`Device.desired`, heartbeat reply + `reset`, `PUT /api/alarm`, S3 online after 15 s, `npm run sim -- s3`)
   - [x] step 4: dashboard Arm/Disarm button on the S3 card (shows the board's reported state, "waiting" until it catches up)
-  - [x] step 5 (written, not yet verified on the board): S3 firmware polls every 3 s and follows the dashboard
-  - [ ] real-board check: S3 arm/disarm table, one real alarm email with photo + link, wrong-app-password fallback
-- [ ] Phase 4b: local object detection on photos
+  - [x] step 5: S3 firmware polls every 3 s and follows the dashboard
+  - [x] real-board check: S3 arm/disarm, real alarm email with photo
+  - [ ] wrong-app-password fallback on the real setup (covered by automated tests only)
+- [x] Phase 4b: local object detection on photos
   - [x] step 0: benchmark spike (outside the repo): needs a worker thread and a 480 px input
   - [x] step 1: server recognizer, background recognition, data model, tests
   - [x] step 2: dashboard API (test image, re-analyse, model choice), labels in the alert email, backfill script
@@ -215,5 +215,5 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 4: Test recognition page
   - [x] step 5: Recognition model page
   - [x] step 6: README (object detection, testing without and with hardware)
-  - [ ] real-board check
+  - [x] real-board check
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
