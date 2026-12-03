@@ -59,7 +59,9 @@ export async function startApp({ env = {}, dbName, uploadDir } = {}) {
       PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
       PORT: String(port), MONGO_URI: mongoUri, DEVICE_KEY: deviceKey, DEVICE_IDS: 's3,cam1',
       UPLOAD_DIR: uploadDir, JWT_SECRET: crypto.randomBytes(24).toString('hex'),
-      DRIVE_FORWARD_DELAY_MS: '150', ...env,
+      DRIVE_FORWARD_DELAY_MS: '150',
+      RECOGNITION_ENABLED: 'false', // never load (or download) a real model in tests
+      ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

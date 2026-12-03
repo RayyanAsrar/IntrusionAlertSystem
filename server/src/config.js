@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 // Read and validate env vars once at startup, so a typo fails loudly now instead of mid-alarm.
 const missing = [];
 const need = (name) => {
@@ -49,7 +51,20 @@ const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
 const ALERT_MIN_GAP_MS = Number(process.env.ALERT_MIN_GAP_MS || 25_000);
 const ALERT_MAX_PER_DAY = Number(process.env.ALERT_MAX_PER_DAY || 50);
 
+// Optional: local object detection on photos. On unless set to 'false'.
+const RECOGNITION_ENABLED = process.env.RECOGNITION_ENABLED?.trim().toLowerCase() !== 'false';
+// Where the downloaded model files live (git-ignored). Relative paths are from server/.
+const MODEL_CACHE_DIR = path.resolve(import.meta.dirname, '..', process.env.MODEL_CACHE_DIR?.trim() || 'model-cache');
+// Detections below this score are not even stored. The dashboard shows a higher cut-off (0.5) by default.
+const RECOGNITION_MIN_SCORE = Number(process.env.RECOGNITION_MIN_SCORE || 0.3);
+if (!(RECOGNITION_MIN_SCORE > 0 && RECOGNITION_MIN_SCORE < 1)) {
+  console.error('RECOGNITION_MIN_SCORE must be between 0 and 1.');
+  process.exit(1);
+}
+const RECOGNITION_WORKER = process.env.RECOGNITION_WORKER?.trim() || ''; // overridden only by automated tests
+
 export const config = {
+  RECOGNITION_ENABLED, MODEL_CACHE_DIR, RECOGNITION_MIN_SCORE, RECOGNITION_WORKER,
   PORT, MONGO_URI, DEVICE_KEY, DEVICE_IDS, UPLOAD_DIR, JWT_SECRET,
   APPS_SCRIPT_URL, APPS_SCRIPT_SECRET, DRIVE_FORWARD_DELAY_MS,
   SMTP_USER, SMTP_APP_PASSWORD, ALERT_TO, DASHBOARD_URL, SMTP_HOST, SMTP_PORT, ALERT_MIN_GAP_MS, ALERT_MAX_PER_DAY,

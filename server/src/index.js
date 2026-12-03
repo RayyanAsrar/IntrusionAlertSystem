@@ -7,6 +7,7 @@ import { app } from './app.js';
 import * as models from './models/index.js';
 import { initRealtime } from './realtime.js';
 import { startPresenceWatcher } from './services/deviceStatus.js';
+import { startRecognition } from './services/recognition.js';
 import { lanUrls } from './services/lanUrls.js';
 
 fs.mkdirSync(path.resolve(config.UPLOAD_DIR), { recursive: true });
@@ -21,6 +22,7 @@ await Promise.all(Object.values(models).map((m) => m.init()));
 const server = http.createServer(app); // Socket.IO attaches to the HTTP server, not to Express
 initRealtime(server);
 startPresenceWatcher();
+await startRecognition(); // returns quickly: the model itself loads in the background
 
 server.listen(config.PORT, '0.0.0.0', () => {
   console.log(`Listening on 0.0.0.0:${config.PORT}`);

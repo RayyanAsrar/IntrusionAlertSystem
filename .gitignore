@@ -7,6 +7,9 @@ firmware/**/secrets.h
 # runtime data (private photos, never commit or serve publicly)
 uploads/
 
+# downloaded AI model files
+model-cache/
+
 # dependencies / build
 node_modules/
 client/dist/

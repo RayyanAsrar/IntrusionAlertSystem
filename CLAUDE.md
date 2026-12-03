@@ -57,6 +57,12 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   attached and a dashboard link (`photo.email.status`); (4) Drive copy via the Apps Script with `notify:false`, or
   `notify:true` only if the server email failed/isn't configured (then the Apps Script emails, as before). A limited
   alert sends neither. Gmail creds, Apps Script URL and secret live in `server/.env`, not in firmware.
+- Local object detection (`server/src/services/recognizer.js`, `recognition.js`): after replying to the camera, every
+  photo is analysed on the laptop (Transformers.js + ONNX Runtime, CPU) and the result saved on `photo.recognition`
+  and pushed as Socket.IO `photo:recognized`. The model runs in a `worker_thread` because inference blocks its thread
+  (measured up to 6 s). Input is shrunk to 480 px short side (~1.7 s per photo with DETR-ResNet-50, the default;
+  YOLOS-tiny is also registered). One photo at a time. Photos never leave the laptop. **Server side only so far: no
+  dashboard display yet, not yet tried with the real boards.**
 - The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
 - Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
@@ -126,7 +132,9 @@ Socket.IO events (same port, same cookie; the payloads have the same shape as th
 
 ## Data model (Mongoose)
 - Event: sensor, type, deviceId, createdAt, photoId?
-- Photo: eventId?, filename, size, createdAt
+- Photo: eventId?, filename, size, createdAt, recognition (status pending|done|failed, objects {label, score, box
+  x/y/w/h as 0-1 fractions}, labels with score >= 0.5, width, height, model, ms, error)
+- Setting: key, value (selected recognition model)
 - Device: deviceId, lastSeen, rssi, state, desired (armed|disarmed)
 - User: username, passwordHash
 
@@ -161,6 +169,9 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - `firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino` -> ESP32-CAM (press RESET after upload)
   - `SERVER_HOST` in both `secrets.h` = the laptop's current IP (read it from the server's startup log); redo it,
     and re-upload both, after every network switch (see the checklist under Network facts)
+- Object detection: on by default (`RECOGNITION_ENABLED=false` turns it off; `MODEL_CACHE_DIR`,
+  `RECOGNITION_MIN_SCORE` optional). The first start downloads the model (~43 MB) into `server/model-cache/`: do that
+  on a network with internet, before moving to the 2.4 GHz hotspot. Startup log shows `recognition: ... ready`.
 - Dashboard login: set `JWT_SECRET` in `server/.env`, then `npm run create-admin -- <username>` (hidden password prompt).
   `npm run watch -- <username>` prints the live Socket.IO feed in a terminal.
 - Client (from `client/`; first time `npm install`): `npm run build` (then `npm start` in `server/` serves it on
@@ -185,7 +196,10 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 4: dashboard Arm/Disarm button on the S3 card (shows the board's reported state, "waiting" until it catches up)
   - [x] step 5 (written, not yet verified on the board): S3 firmware polls every 3 s and follows the dashboard
   - [ ] real-board check: S3 arm/disarm table, one real alarm email with photo + link, wrong-app-password fallback
+- [ ] Phase 4b: local object detection on photos
+  - [x] step 0: benchmark spike (outside the repo): needs a worker thread and a 480 px input
+  - [x] step 1: server recognizer, background recognition, data model, tests
+  - [ ] step 2: dashboard API (test image, re-analyse, model choice), labels in the alert email, backfill script
+  - [ ] steps 3-5: timeline badges and boxes, Test recognition page, Recognition model page
+  - [ ] step 6: README, real-board check
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
-- [ ] Future (not now): AI photo classification (cat vs person), probably via Meta's Muse Spark API, so the dashboard
-  and email alert can say what was detected. **Unverified: availability in Pakistan.** Photos are private home
-  images: review exactly what leaves the laptop before enabling.

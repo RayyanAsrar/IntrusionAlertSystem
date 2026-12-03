@@ -7,6 +7,7 @@ import { Device, Event, Photo } from '../models/index.js';
 import { SENSORS, EVENT_TYPES } from '../models/Event.js';
 import { PHOTO_REASONS } from '../models/Photo.js';
 import { scheduleAlert } from '../services/alerts.js';
+import { scheduleRecognition } from '../services/recognition.js';
 import { deviceAuth } from '../middleware/deviceAuth.js';
 import { deviceLimiter } from '../middleware/rateLimit.js';
 import { emit } from '../realtime.js';
@@ -153,6 +154,7 @@ deviceRouter.post(
       safeEmit('photo:new', photoItem(photo, event?._id));
       // After the response: the camera never waits on Drive, and nothing in here can fail the request.
       scheduleAlert(photo._id);
+      scheduleRecognition(photo._id);
     } catch (e) {
       if (filePath) await fs.unlink(filePath).catch(() => {}); // no orphan files if the DB write failed
       if (e.type === 'entity.too.large') e.status = 413;

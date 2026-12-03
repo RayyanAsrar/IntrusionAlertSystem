@@ -25,3 +25,16 @@ export const deviceItem = (deviceId, d) => ({
   desired: d?.desired ?? 'armed',
   controllable: CONTROLLABLE.includes(deviceId),
 });
+
+// Recognition result of a photo, as sent to the dashboard. null = never analysed.
+export const recognitionData = (p) => {
+  const r = p.recognition;
+  if (!r?.status) return null;
+  return {
+    status: r.status, labels: [...(r.labels ?? [])],
+    objects: (r.objects ?? []).map((o) => ({ label: o.label, score: o.score, box: { x: o.box.x, y: o.box.y, w: o.box.w, h: o.box.h } })),
+    width: r.width, height: r.height, model: r.model, ms: r.ms, error: r.error,
+  };
+};
+
+export const recognitionItem = (p) => ({ photoId: p._id, eventId: p.eventId ?? null, recognition: recognitionData(p) });
