@@ -3,35 +3,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Dark, neutral, near-black. Colour is reserved for meaning: --online (green), --alarm (red); offline is plain muted gray. */
+/* Black is primary, glowing white is secondary. Colour is reserved for meaning: --online (green), --alarm (red). */
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.17 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.17 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.22 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.22 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --radius: 0.75rem;
+  --background: oklch(0.09 0 0);
+  --foreground: oklch(0.97 0 0);
+  --card: oklch(0.13 0 0);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.12 0 0);
+  --popover-foreground: oklch(0.97 0 0);
+  --primary: oklch(0.98 0 0);
+  --primary-foreground: oklch(0.1 0 0);
+  --secondary: oklch(0.19 0 0);
+  --secondary-foreground: oklch(0.97 0 0);
+  --muted: oklch(0.18 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.2 0 0);
+  --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.64 0.21 25);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.5 0 0);
-  --online: oklch(0.72 0.17 150);
-  --alarm: oklch(0.64 0.21 25);
+  --ring: oklch(0.85 0 0);
+  --online: oklch(0.76 0.17 150);
+  --alarm: oklch(0.66 0.22 25);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -58,11 +60,66 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { color-scheme: dark; }
-  body { @apply bg-background text-foreground antialiased; }
+  body { @apply bg-background font-sans text-foreground antialiased; font-feature-settings: "ss01", "cv11"; }
+  ::selection { background: oklch(1 0 0 / 85%); color: oklch(0.1 0 0); }
 }
 
+/* ---------- Glow system (a layer, so Tailwind utilities on an element still override it) ---------- */
+@layer components {
+
+/* Page backdrop: a soft white light from the top over a faint dot grid. */
+.bg-app {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, oklch(1 0 0 / 11%), transparent 70%),
+    radial-gradient(oklch(1 0 0 / 6%) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+  background-attachment: fixed;
+}
+
+/* Glass surface for cards and panels. */
+.surface {
+  background: linear-gradient(180deg, oklch(0.16 0 0 / 75%), oklch(0.11 0 0 / 75%));
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 6%), 0 10px 30px -12px oklch(0 0 0 / 80%);
+  backdrop-filter: blur(12px);
+}
+.surface-hover { transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
+.surface-hover:hover {
+  border-color: oklch(1 0 0 / 18%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 8%), 0 0 0 1px oklch(1 0 0 / 4%), 0 0 32px -10px oklch(1 0 0 / 22%);
+}
+
+.glow { box-shadow: 0 0 0 1px oklch(1 0 0 / 8%), 0 0 28px -6px oklch(1 0 0 / 35%); }
+.glow-strong { box-shadow: 0 0 0 1px oklch(1 0 0 / 20%), 0 0 40px -4px oklch(1 0 0 / 50%); }
+.glow-alarm { box-shadow: 0 0 0 1px color-mix(in oklch, var(--alarm) 55%, transparent), 0 0 34px -6px color-mix(in oklch, var(--alarm) 55%, transparent); }
+.glow-text { text-shadow: 0 0 24px oklch(1 0 0 / 35%), 0 0 2px oklch(1 0 0 / 20%); }
+.glow-text-alarm { text-shadow: 0 0 18px color-mix(in oklch, var(--alarm) 70%, transparent); }
+
+/* Status dots: the ring pulses outward. */
+.pulse-dot { position: relative; }
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: pulse-ring 2s ease-out infinite;
+}
+@keyframes pulse-ring {
+  from { transform: scale(1); opacity: 0.7; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+
+}
+
+/* Inset shadow, not background-color: the glass surface paints a gradient over any background colour. */
 @keyframes flash-alarm {
-  from { background-color: color-mix(in oklch, var(--alarm) 22%, transparent); }
-  to { background-color: transparent; }
+  from { box-shadow: inset 0 0 0 100vmax color-mix(in oklch, var(--alarm) 22%, transparent); }
+  to { box-shadow: inset 0 0 0 100vmax transparent; }
 }
 .flash-alarm { animation: flash-alarm 2.5s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot::after, .flash-alarm { animation: none; }
+}

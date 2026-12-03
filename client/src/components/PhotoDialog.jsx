@@ -27,16 +27,18 @@ export default function PhotoDialog({ photoId, title, when, recognition, onUnaut
 
   return (
     <>
-      <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
-      <DialogDescription className="text-xs">{when}</DialogDescription>
+      <div className="space-y-1 pr-8">
+        <DialogTitle className="glow-text text-xl font-semibold tracking-tight">{title}</DialogTitle>
+        <DialogDescription className="font-mono text-xs tabular-nums">{when}</DialogDescription>
+      </div>
       <Detections src={`/api/photos/${photoId}/file`} alt="Captured photo" objects={recognition?.objects} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white/3 p-3">
         <RecognitionSummary recognition={recognition} />
         {recognition?.status === 'done' && (
-          <span className="text-xs text-muted-foreground">{recognition.model} · {(recognition.ms / 1000).toFixed(1)} s</span>
+          <span className="font-mono text-xs text-muted-foreground">{recognition.model} · {(recognition.ms / 1000).toFixed(1)} s</span>
         )}
         {canAnalyze && (
-          <Button variant="outline" size="sm" onClick={analyze} disabled={busy}>
+          <Button size="sm" onClick={analyze} disabled={busy}>
             <ScanSearch className="size-4" />
             Analyze
           </Button>

@@ -39,7 +39,7 @@ export default function App() {
     setSession({ status: 'out', username: null })
   }, [])
 
-  if (session.status === 'loading') return <div className="min-h-svh" />
+  if (session.status === 'loading') return <div className="bg-app min-h-svh" />
   if (session.status === 'out') {
     return <Login onLogin={(username) => setSession({ status: 'in', username })} />
   }
@@ -48,9 +48,11 @@ export default function App() {
   const Page = PAGES[route]
   if (Page) {
     return (
-      <div className="mx-auto min-h-svh w-full max-w-3xl px-4 pb-10">
-        <AppHeader {...header} />
-        <Page onUnauthorized={logout} />
+      <div className="bg-app min-h-svh">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-16">
+          <AppHeader {...header} />
+          <Page onUnauthorized={logout} />
+        </div>
       </div>
     )
   }

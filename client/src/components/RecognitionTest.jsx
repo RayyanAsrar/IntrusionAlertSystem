@@ -5,6 +5,7 @@ import { toJpeg } from '@/lib/image'
 import { percent, SHOW_SCORE, visibleObjects } from '@/lib/recognition'
 import { cn } from '@/lib/utils'
 import Detections from '@/components/Detections'
+import PageHeading from '@/components/PageHeading'
 import { Button } from '@/components/ui/button'
 
 const FLOOR = 0.3 // the server doesn't report detections below this (RECOGNITION_MIN_SCORE)
@@ -51,20 +52,36 @@ export default function RecognitionTest({ onUnauthorized }) {
   const shown = result ? visibleObjects(result.objects, minScore) : []
 
   return (
-    <main className="mt-4 space-y-4">
+    <main>
+      <PageHeading
+        eyebrow="Object detection"
+        title="Test recognition"
+        description="Try the detector on any picture. It runs on this laptop and nothing is saved."
+      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="min-w-0 space-y-4">
       <div
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); analyze(e.dataTransfer.files[0]) }}
-        className={cn('flex flex-col items-center gap-3 rounded-lg border border-dashed p-6 text-center', dragging && 'border-online bg-muted')}
+        className={cn(
+          'surface flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-white/15 p-10 text-center transition-all',
+          dragging && 'glow-strong border-white/60',
+        )}
       >
-        <p className="text-sm text-muted-foreground">Drop an image here, or choose one. It is analysed on the laptop and not saved.</p>
+        <span className={cn('flex size-14 items-center justify-center rounded-2xl border border-white/15 bg-white/5 transition-shadow', dragging ? 'glow-strong' : 'glow')}>
+          <ImageUp className="size-6" aria-hidden />
+        </span>
+        <div className="space-y-1">
+          <p className="font-semibold">Drop an image here</p>
+          <p className="text-sm text-muted-foreground">or choose one below. It is analysed on the laptop and not saved.</p>
+        </div>
         <div className="flex flex-wrap justify-center gap-2">
-          <Button size="sm" onClick={() => fileInput.current.click()}>
+          <Button onClick={() => fileInput.current.click()}>
             <ImageUp className="size-4" />
             Choose image
           </Button>
-          <Button size="sm" variant="outline" onClick={() => cameraInput.current.click()}>
+          <Button variant="outline" onClick={() => cameraInput.current.click()}>
             <Camera className="size-4" />
             Take photo
           </Button>
@@ -74,13 +91,30 @@ export default function RecognitionTest({ onUnauthorized }) {
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={pick} className="hidden" aria-label="Camera photo" />
       </div>
 
-      {error && <p role="alert" className="text-sm text-alarm">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-alarm/40 bg-alarm/10 px-4 py-3 text-sm text-alarm">{error}</p>}
       {preview && <Detections src={preview} alt="Picture being tested" objects={result?.objects} minScore={minScore} />}
-      {busy && <p role="status" className="animate-pulse text-sm text-muted-foreground">Analyzing…</p>}
+      </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+      {busy && (
+        <p role="status" className="surface flex items-center gap-3 rounded-xl p-4 text-sm text-muted-foreground">
+          <span aria-hidden className="pulse-dot size-2 rounded-full bg-foreground" />
+          <span className="animate-pulse">Analyzing…</span>
+        </p>
+      )}
+      {!busy && !result && (
+        <div className="surface rounded-xl p-5 text-sm text-muted-foreground">
+          <p className="mb-1 font-semibold text-foreground">Results</p>
+          What the model finds will be listed here, with a confidence score for each object.
+        </div>
+      )}
 
       {result && (
-        <section aria-label="Results" className="space-y-3 rounded-lg border bg-card p-3">
-          <p className="text-xs text-muted-foreground">{result.model} · {(result.ms / 1000).toFixed(1)} s</p>
+        <section aria-label="Results" className="surface space-y-4 rounded-xl p-5">
+          <div className="flex items-baseline justify-between gap-2 border-b pb-3">
+            <h3 className="font-semibold">Results</h3>
+            <p className="font-mono text-xs text-muted-foreground">{result.model} · {(result.ms / 1000).toFixed(1)} s</p>
+          </div>
           <label className="flex items-center gap-3 text-sm">
             <span className="shrink-0">Minimum confidence</span>
             <input
@@ -92,7 +126,7 @@ export default function RecognitionTest({ onUnauthorized }) {
               onChange={(e) => setMinScore(Number(e.target.value))}
               className="min-w-0 flex-1 accent-foreground"
             />
-            <span className="w-10 text-right tabular-nums">{percent(minScore)}</span>
+            <span className="w-10 text-right font-mono tabular-nums">{percent(minScore)}</span>
           </label>
           {shown.length === 0
             ? <p className="text-sm text-muted-foreground">Nothing recognised at this confidence.</p>
@@ -101,16 +135,18 @@ export default function RecognitionTest({ onUnauthorized }) {
                 {shown.map((o, i) => (
                   <li key={i} className="grid grid-cols-[7rem_1fr_2.5rem] items-center gap-2 text-sm">
                     <span className="truncate">{o.label}</span>
-                    <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
-                      <span className="block h-full bg-online" style={{ width: percent(o.score) }} />
+                    <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <span className="block h-full rounded-full bg-white shadow-[0_0_10px_oklch(1_0_0/70%)]" style={{ width: percent(o.score) }} />
                     </span>
-                    <span className="text-right tabular-nums">{percent(o.score)}</span>
+                    <span className="text-right font-mono text-xs tabular-nums">{percent(o.score)}</span>
                   </li>
                 ))}
               </ul>
             )}
         </section>
       )}
+      </aside>
+      </div>
     </main>
   )
 }

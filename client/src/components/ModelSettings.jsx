@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import PageHeading from '@/components/PageHeading'
 
 const STATUS = {
   ready: 'Ready',
@@ -64,18 +65,29 @@ export default function ModelSettings({ onUnauthorized }) {
   const canSave = !!data && !saving && (picked !== data.selected || current?.status === 'error')
 
   return (
-    <main className="mt-4 space-y-3">
-      {error && <p role="alert" className="text-sm text-alarm">{error}</p>}
-      {!data && !error && [0, 1].map((i) => <Skeleton key={i} className="h-[104px]" />)}
+    <main className="max-w-3xl">
+      <PageHeading
+        eyebrow="Object detection"
+        title="Detection model"
+        description="Choose the model that analyses new photos and the test page. Everything runs on this laptop."
+      />
+      <div className="space-y-4">
+      {error && <p role="alert" className="rounded-lg border border-alarm/40 bg-alarm/10 px-4 py-3 text-sm text-alarm">{error}</p>}
+      {!data && !error && [0, 1].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
       {data && (
         <>
-          {!data.enabled && <p className="text-sm text-muted-foreground">Recognition is turned off on the server (RECOGNITION_ENABLED=false).</p>}
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium text-muted-foreground">Recognition model</legend>
+          {!data.enabled && (
+            <p className="surface rounded-xl px-4 py-3 text-sm text-muted-foreground">Recognition is turned off on the server (RECOGNITION_ENABLED=false).</p>
+          )}
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-sm font-semibold tracking-wide uppercase">Recognition model</legend>
             {data.models.map((m) => (
               <label
                 key={m.id}
-                className={cn('flex cursor-pointer gap-3 rounded-lg border bg-card p-3', picked === m.id && 'border-online')}
+                className={cn(
+                  'surface surface-hover flex cursor-pointer gap-4 rounded-xl p-5',
+                  picked === m.id && 'glow border-white/50',
+                )}
               >
                 <input
                   type="radio"
@@ -83,17 +95,25 @@ export default function ModelSettings({ onUnauthorized }) {
                   value={m.id}
                   checked={picked === m.id}
                   onChange={() => setChoice(m.id)}
-                  className="mt-1 accent-foreground"
+                  className="mt-1 size-4 accent-white"
                 />
-                <span className="min-w-0 flex-1 space-y-1">
+                <span className="min-w-0 flex-1 space-y-2">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium">{m.name}</span>
-                    {data.selected === m.id && <Badge variant="secondary">Selected</Badge>}
+                    <span className="font-semibold tracking-tight">{m.name}</span>
+                    {data.selected === m.id && <Badge className="text-[10px] tracking-wider uppercase">Selected</Badge>}
                   </span>
-                  <span className="block text-xs text-muted-foreground">{m.description}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {m.sizeMB} MB · recognises 80 everyday object types ·{' '}
-                    <span className={cn(m.status === 'ready' && 'text-online', m.status === 'error' && 'text-alarm', m.status === 'loading' && 'animate-pulse')}>
+                  <span className="block text-sm text-muted-foreground">{m.description}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono">{m.sizeMB} MB</span>
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5">recognises 80 everyday object types</span>
+                    <span
+                      className={cn(
+                        'rounded-full border px-2 py-0.5',
+                        m.status === 'ready' && 'border-online/30 bg-online/10 text-online',
+                        m.status === 'error' && 'border-alarm/40 bg-alarm/10 text-alarm',
+                        m.status === 'loading' && 'animate-pulse border-white/30 text-foreground',
+                      )}
+                    >
                       {STATUS[m.status] ?? m.status}
                     </span>
                   </span>
@@ -102,9 +122,12 @@ export default function ModelSettings({ onUnauthorized }) {
               </label>
             ))}
           </fieldset>
-          <Button size="sm" onClick={save} disabled={!canSave}>{saving ? 'Saving…' : 'Save'}</Button>
+          <div className="flex justify-end">
+            <Button className="min-w-32" onClick={save} disabled={!canSave}>{saving ? 'Saving…' : 'Save'}</Button>
+          </div>
         </>
       )}
+      </div>
     </main>
   )
 }

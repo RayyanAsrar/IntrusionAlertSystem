@@ -73,7 +73,9 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   `/api/events`, `/api/photos` (shared `x-device-key`, deviceId allowlist, 60 req/min limit, 1 MB JPEG cap). Photos go
   to `server/uploads/`. Photos and `tripped` events pair in either order (photo claims an event from the last 10 s;
   event claims a `trigger` photo from the last 10 s).
-- Phase 3 dashboard (`client/`: Vite + React + Tailwind + shadcn/ui, dark neutral theme, mobile-first): one admin user
+- Phase 3 dashboard (`client/`: Vite + React + Tailwind + shadcn/ui, black + glowing-white theme with glass cards
+  (`.surface`, `.glow*`, `.bg-app` in `index.css`), Geist fonts bundled via Fontsource (no CDN, works offline), `motion`
+  for small animations, two columns on desktop, mobile-first; red/green only for alarm/online): one admin user
   (scrypt hash, created with `npm run create-admin`), JWT in an httpOnly SameSite=Strict `session` cookie (not `Secure`:
   the LAN is HTTP). The cookie guards the REST read routes, the photo file route and the Socket.IO handshake. Device
   routes use `x-device-key` per route (rate limit, then auth), not per router. Online/offline is decided by the server

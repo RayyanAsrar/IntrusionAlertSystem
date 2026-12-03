@@ -13,8 +13,15 @@ export default function RecognitionSummary({ recognition }) {
     <ul className="flex flex-wrap gap-1" aria-label="Recognised in the photo">
       {found.map(({ label, count, score }) => (
         <li key={label}>
-          <Badge variant="secondary" className={cn(label === 'person' && 'bg-alarm/15 text-alarm')}>
-            {label}{count > 1 && ` ×${count}`} {percent(score)}
+          <Badge
+            variant="outline"
+            className={cn(
+              'gap-1.5 border-white/20 bg-white/5 text-foreground',
+              label === 'person' && 'border-alarm/50 bg-alarm/15 text-alarm',
+            )}
+          >
+            {label}{count > 1 && ` ×${count}`}
+            <span className="font-mono text-[10px] opacity-70">{percent(score)}</span>
           </Badge>
         </li>
       ))}
