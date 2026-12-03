@@ -5,7 +5,8 @@ MongoDB server logs events and stores photos. A login-protected React dashboard 
 Everything runs on one laptop on the home WiFi: no cloud.
 
 Status: Phases 1-3 are done (server, firmware, live dashboard). Phase 4 (server-sent email alerts, arm/disarm from the
-dashboard) is built and tested in software; the S3 firmware part still needs its real-board check.
+dashboard) is built and tested in software; the S3 firmware part still needs its real-board check. Local object
+detection (Phase 4b) is built and tested in software; it also needs the real-board check.
 See [CLAUDE.md](CLAUDE.md) for the full design and roadmap.
 
 ## Prerequisites
@@ -80,6 +81,86 @@ changes with the network and only works on the same WiFi). Send yourself one tes
 - No duplicates: the server emails first, then copies to Drive with `notify: false`. Only if the server's email fails
   (or is not configured) does it send `notify: true`, and the Apps Script emails as it always did.
 - Limits: a server restart inside the 5 s forward delay loses that alert's email and Drive copy; no server, no email.
+
+## Object detection (runs on the laptop)
+Every uploaded photo is analysed by an AI object detector. The dashboard shows labels ("person 99%"), draws boxes on
+the photo and the alert email names what was seen. **Photos never leave the laptop.**
+
+- **How:** Transformers.js + ONNX Runtime on the CPU, in a `worker_thread` (inference blocks its thread, so it must not
+  run on the server's main thread). Photos are shrunk to a 480 px short side and analysed one at a time, after the
+  camera already has its reply.
+- **First start needs internet once:** the selected model is downloaded into `server/model-cache/` (git-ignored).
+  Do this before moving to a network without internet. After that it works offline.
+  The log shows `recognition: loading ...`, then `recognition: ... ready (Ns)`.
+- **Models** (Model page): DETR ResNet-50 (default, 43 MB) and YOLOS tiny (10 MB).
+- **Limits:** only 80 everyday object types (COCO: person, cat, dog, car, ...); no face recognition. Dark or blurry
+  camera shots give wrong or missing labels. A score is the model's confidence, not a guarantee.
+- **Email:** if the result is ready when the alert is sent (about 5 s after the photo), the subject ends with e.g.
+  `(person detected)`. The email never waits for the model.
+- **Older photos:** open one and press Analyze, or run `npm run recognize-backfill` in `server/`.
+- **Optional `.env`:** `RECOGNITION_ENABLED=false` turns it off; `MODEL_CACHE_DIR`; `RECOGNITION_MIN_SCORE` (0.3).
+
+Measured on a ThinkPad T490 (i5-8365U, Node 26), on a few sample images:
+
+| | DETR ResNet-50 | YOLOS tiny |
+|---|---|---|
+| Time per photo, library's default input size | 4.3-6.5 s | 4.8-8.6 s |
+| Time per photo at 480 px (what the server uses) | 1.3-1.8 s | 1.0-1.3 s |
+| Peak memory of the test process at 480 px | 445 MB | 364 MB |
+
+## Testing object detection without hardware
+1. `cd client`, `npm run build`; `cd ..\server`, `npm start`. Wait for `recognition: ... ready`.
+2. Open `http://localhost:5000`, sign in.
+3. **Test recognition** page: choose any picture with a person or a pet. Boxes and a list appear; move the slider.
+4. In a second terminal in `server/`, send a picture the way the camera would (any JPEG under 1 MB):
+   ```powershell
+   npm run sim -- photo C:\path	o\picture.jpg manual
+   ```
+   With the Dashboard open, the new row shows "Analyzing...", then labels, without a reload. The server logs
+   `recognition: photo <id>: <labels> (<ms> ms)`. Open the photo to see the boxes.
+5. A full simulated alarm (**sends a real email if SMTP is configured**; at most one per 25 s):
+   ```powershell
+   npm run sim -- event tripped
+   npm run sim -- photo C:\path	o\picture.jpg trigger
+   ```
+   Expect one tripwire row with thumbnail and labels, and an email whose subject ends `(... detected)`.
+6. **Model** page: select YOLOS tiny, Save, wait for Ready, repeat step 3 with the same picture and compare.
+   Restart the server: the choice stays. Switch back to DETR.
+7. `npm test` in `server/` and in `client/`.
+
+## Testing with the boards
+No firmware changed for object detection. Upload only for the network address (below) or if the S3 does not yet have
+the arm/disarm firmware.
+
+**Prepare**
+1. Move the laptop to the 2.4 GHz network (it needs internet if you want the email).
+2. `npm start` in `server/`; note the printed IP.
+3. If the IP changed, set `SERVER_HOST` in both `secrets.h` files and upload
+   `firmware/laser_alarm_wifi/laser_alarm_wifi.ino` to the S3 (COM/CH343 port) and
+   `firmware/esp32cam_wifi_trigger/esp32cam_wifi_trigger.ino` to the ESP32-CAM (then press RESET).
+4. On the phone (same WiFi): `http://<ip>:5000/api/health` returns `{"ok":true,"db":"connected"}`.
+
+**Boot check** (Serial Monitor at 115200)
+- Camera: `IP: ...`, `Name: espcam.local`, `JPEG <n> bytes`, `HTTP status: 201`, `Boot test uploaded`,
+  `Ready. Waiting for a trigger request`, then `Heartbeat HTTP status: 200`.
+- S3: `WiFi connected, IP: ...`, `Ambient=... Beam=... Threshold=...`, `Armed. Break the beam to test.`,
+  `Event armed HTTP status: 201`, `Server link OK (desired: armed)`. It then prints a `value=` line 5 times a second.
+- Dashboard: both cards Online; the boot photo gets a result.
+
+**Checks** (leave more than 30 s between trips: the camera's cooldown)
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Stand in view and break the beam | Buzzer; S3: `INTRUDER: beam broken!`, `Camera trigger HTTP status: 200`, `Event tripped HTTP status: 201` |
+| 2 | Watch the camera monitor | `Trigger received -> taking photo`, `HTTP status: 201`, `Uploaded`, as quickly as before |
+| 3 | Watch the dashboard | One row: photo, "Analyzing...", then labels including person; boxes in the photo |
+| 4 | Check email | Photo attached, subject ends `(person detected)` |
+| 5 | Watch the S3 card during analysis | Stays Online; the S3 prints no `Server link lost` |
+| 6 | Press `r` on the S3, then Disarm and Arm on the dashboard | The card follows within a few seconds; while disarmed, breaking the beam does nothing |
+| 7 | Trip with nobody in view, and once in dim light | Note what is recognised and what is wrong |
+| 8 | Stop the server, trip the laser | Buzzer still sounds and the camera is still triggered; both boards only log failed uploads |
+
+If the S3 prints `Camera not found`, the network is blocking mDNS: set `CAM_IP_MANUAL` for the S3 to the camera's IP.
 
 ## Arm / disarm
 The S3 card on the dashboard has a Disarm / Arm button. The server records the wish (`Device.desired`); the S3 polls
@@ -180,9 +261,12 @@ Login is limited to 10 attempts per 15 minutes per IP. Delete `cookies.txt` afte
 | `GET /api/timeline?limit=30&before=<ISO>` | `{ items, nextBefore }`: events and unpaired photos merged, newest first, paged by a time cursor |
 | `PUT /api/alarm` | body `{ desired: armed\|disarmed }` returns the updated device (409 when disarming an offline board) |
 | `GET /api/photos/:id/file` | the JPEG (looked up by id; `Cache-Control: private, no-cache` so a signed-out browser can't reuse it) |
+| `POST /api/recognize/test` | raw JPEG/PNG, max 2 MB, 20/min; returns detections, stores nothing |
+| `POST /api/photos/:id/recognize` | 202; (re-)analyses a stored photo |
+| `GET /api/models`, `PUT /api/models/selected` `{ id }` | model list with status; choose the model |
 
 Live updates use Socket.IO on the same port; the handshake needs the same cookie. Messages: `device:status`, `event:new`,
-`photo:new`. Without a valid cookie every one of these returns 401 (or the socket connection is refused).
+`photo:new`, `photo:recognized`. Without a valid cookie every one of these returns 401 (or the socket connection is refused).
 
 ## Privacy
 Photos are saved in `server/uploads/` with random names. The folder is never served as static files: the only way to

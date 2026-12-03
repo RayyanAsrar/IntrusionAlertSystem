@@ -66,7 +66,8 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   label badges / "Analyzing…" per row, boxes on the photo dialog and an Analyze button. A Test recognition page (`#/test`, hash routing, header links) analyses any picture without saving it
   (the browser redraws it as a JPEG, max 1600 px, first). A Model page (`#/models`) switches between the registered models; the choice survives restarts. Checked in
   headless Edge.
-  **Not yet tried with the real boards.**
+  **Not yet tried with the real boards**
+  (step-by-step checklist: README "Testing with the boards").
 - The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
 - Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
@@ -213,5 +214,6 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 3: timeline badges, boxes in the photo dialog, Analyze button
   - [x] step 4: Test recognition page
   - [x] step 5: Recognition model page
-  - [ ] step 6: README, real-board check
+  - [x] step 6: README (object detection, testing without and with hardware)
+  - [ ] real-board check
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED
