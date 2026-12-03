@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 const PAGES = [
   { hash: '#/', label: 'Dashboard' },
   { hash: '#/test', label: 'Test recognition' },
+  { hash: '#/models', label: 'Model' },
 ]
 
 export default function AppHeader({ route, username, onLogout, children }) {

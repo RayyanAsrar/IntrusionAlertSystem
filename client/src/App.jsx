@@ -4,8 +4,11 @@ import Login from '@/components/Login'
 import Dashboard from '@/components/Dashboard'
 import AppHeader from '@/components/AppHeader'
 import RecognitionTest from '@/components/RecognitionTest'
+import ModelSettings from '@/components/ModelSettings'
 
-const readRoute = () => (window.location.hash === '#/test' ? '#/test' : '#/')
+// Pages other than the dashboard. Unknown hashes fall back to the dashboard.
+const PAGES = { '#/test': RecognitionTest, '#/models': ModelSettings }
+const readRoute = () => (window.location.hash in PAGES ? window.location.hash : '#/')
 
 function useHashRoute() {
   const [route, setRoute] = useState(readRoute)
@@ -42,11 +45,12 @@ export default function App() {
   }
   // An expired or revoked session mid-use bounces back to the login screen.
   const header = { route, username: session.username, onLogout: logout }
-  if (route === '#/test') {
+  const Page = PAGES[route]
+  if (Page) {
     return (
       <div className="mx-auto min-h-svh w-full max-w-3xl px-4 pb-10">
         <AppHeader {...header} />
-        <RecognitionTest onUnauthorized={logout} />
+        <Page onUnauthorized={logout} />
       </div>
     )
   }
