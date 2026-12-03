@@ -62,8 +62,9 @@ Everything runs on my Windows laptop on my home WiFi. No cloud, no AWS.
   and pushed as Socket.IO `photo:recognized`. The model runs in a `worker_thread` because inference blocks its thread
   (measured up to 6 s). Input is shrunk to 480 px short side (~1.7 s per photo with DETR-ResNet-50, the default;
   YOLOS-tiny is selectable). One photo at a time. Photos never leave the laptop. If recognition is done when the alert
-  email is sent, the subject and body name what was seen (score >= 0.5); the email never waits for it. **Server side only
-  so far: no dashboard display yet, not yet tried with the real boards.**
+  email is sent, the subject and body name what was seen (score >= 0.5); the email never waits for it. The dashboard shows
+  label badges / "Analyzing…" per row, boxes on the photo dialog and an Analyze button (checked in headless Edge).
+  **Not yet tried with the real boards.**
 - The alarm and camera trigger work with the laptop/server off. The S3 and CAM log a failed status and carry on.
 - Phase 2 verified on the real boards (all checks, including server-off and lost-event tests).
 - Server (`server/`): Express + Mongoose on port 5000. `GET /api/health`, device endpoints `POST /api/heartbeat`,
@@ -207,6 +208,7 @@ Run from `server/` (first time: `npm install`, copy `.env.example` to `.env`, se
   - [x] step 0: benchmark spike (outside the repo): needs a worker thread and a 480 px input
   - [x] step 1: server recognizer, background recognition, data model, tests
   - [x] step 2: dashboard API (test image, re-analyse, model choice), labels in the alert email, backfill script
-  - [ ] steps 3-5: timeline badges and boxes, Test recognition page, Recognition model page
+  - [x] step 3: timeline badges, boxes in the photo dialog, Analyze button
+  - [ ] steps 4-5: Test recognition page, Recognition model page
   - [ ] step 6: README, real-board check
 - [ ] Phase 5: reed switch, PIR, flame sensor, OLED

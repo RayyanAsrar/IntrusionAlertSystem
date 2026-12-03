@@ -42,7 +42,7 @@ export async function sendAlertEmail({ sensor, at, photoFile, detected = [] } = 
     photoFile ? 'The photo is attached.' : 'No photo is attached.',
     // Labels come from the model's fixed list of 80 object types.
     ...(detected.length
-      ? [`Recognised in it: ${detected.map((d) => `${d.label} ${Math.round(d.score * 100)}%`).join(', ')} (automatic, can be wrong).`]
+      ? [`Recognised in it: ${detected.map((d) => `${d.label} ${Math.floor(d.score * 100 + 1e-6)}%`).join(', ')} (automatic, can be wrong).`]
       : []),
     '',
     links.length ? `Dashboard (same WiFi only): ${links.join('  or  ')}` : 'Dashboard: open it on the laptop.',

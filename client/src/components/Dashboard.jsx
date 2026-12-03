@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { LogOut } from 'lucide-react'
 import { api } from '@/lib/api'
 import { addEvent, addPhoto, mergePage } from '@/lib/merge'
+import { applyRecognition, seedRecognitions } from '@/lib/recognition'
 import { useLive } from '@/lib/useLive'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,10 @@ export default function Dashboard({ username, onLogout }) {
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null) // device whose arm/disarm request is in flight
   const [controlError, setControlError] = useState({}) // deviceId -> message
+  const [recognitions, setRecognitions] = useState({}) // photoId -> object-detection result
   const clock = useNow()
+
+  const seed = useCallback((rows) => setRecognitions((cur) => seedRecognitions(cur, rows)), [])
 
   // eventId -> photoId links from photo:new messages. Two messages can cross (the photo's arrives before its event's),
   // so we remember the link and apply it when the event row shows up.
@@ -71,18 +75,20 @@ export default function Dashboard({ username, onLogout }) {
   const loadTimeline = useCallback(async () => {
     try {
       const page = await api(`/api/timeline?limit=${PAGE}`)
+      seed(page.items)
       setItems((cur) => (cur ? mergePage(cur, page.items) : page.items))
       setNextBefore((cur) => cur ?? page.nextBefore)
     } catch (e) {
       fail(e)
     }
-  }, [fail])
+  }, [fail, seed])
 
   // The cursor is the oldest item's createdAt, so events arriving meanwhile can't shift or duplicate pages.
   async function loadMore() {
     setLoadingMore(true)
     try {
       const page = await api(`/api/timeline?limit=${PAGE}&before=${encodeURIComponent(nextBefore)}`)
+      seed(page.items)
       setItems((cur) => mergePage(cur, page.items))
       setNextBefore(page.nextBefore)
     } catch (e) {
@@ -97,11 +103,14 @@ export default function Dashboard({ username, onLogout }) {
     onConnect: () => { loadDevices(); loadTimeline() },
     onUnauthorized: onLogout,
     onDevice: (d) => setDevices((cur) => (cur ? cur.map((x) => (x.deviceId === d.deviceId ? d : x)) : cur)),
+    onRecognized: (msg) => setRecognitions((cur) => applyRecognition(cur, msg)),
     onEvent: (ev) => {
+      seed([ev])
       const link = photoLinks.current.get(ev._id) ?? null
       setItems((cur) => (cur ? addEvent(cur, ev, { fresh: ev.type === 'tripped', link }) : cur))
     },
     onPhoto: (ph) => {
+      seed([ph])
       if (ph.eventId) {
         if (photoLinks.current.size > 200) photoLinks.current.clear()
         photoLinks.current.set(ph.eventId, ph._id)
@@ -159,6 +168,8 @@ export default function Dashboard({ username, onLogout }) {
           hasMore={!!nextBefore}
           loadingMore={loadingMore}
           onLoadMore={loadMore}
+          recognitions={recognitions}
+          onUnauthorized={onLogout}
         />
       </section>
     </div>

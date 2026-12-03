@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Camera, ImageOff, Radar } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import PhotoDialog from '@/components/PhotoDialog'
+import RecognitionSummary from '@/components/Recognition'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { itemKey } from '@/lib/merge'
@@ -50,7 +52,7 @@ function Thumb({ photoId, onOpen }) {
 // photo per 30 s, so a trip right after another gets none.
 const PHOTO_WAIT_MS = 60_000
 
-function Row({ item, now, onOpenPhoto }) {
+function Row({ item, now, recognitions, onOpenPhoto }) {
   const isEvent = item.kind === 'event'
   const tripped = isEvent && item.type === 'tripped'
   const lostEvent = !isEvent && item.reason === 'trigger' // a trigger photo whose tripped event never arrived
@@ -88,6 +90,7 @@ function Row({ item, now, onOpenPhoto }) {
         <p className="text-xs text-muted-foreground">
           {when(item.createdAt)} · {DEVICE_NAMES[item.deviceId] ?? item.deviceId}
         </p>
+        {photoId && <RecognitionSummary recognition={recognitions[photoId]} />}
         {lostEvent && <p className="text-xs text-alarm">No tripped event was received for this photo.</p>}
         {isEvent && tripped && !item.photoId && (
           <p className="text-xs text-muted-foreground">
@@ -101,7 +104,7 @@ function Row({ item, now, onOpenPhoto }) {
   )
 }
 
-export default function Timeline({ items, now, loading, hasMore, loadingMore, onLoadMore }) {
+export default function Timeline({ items, now, loading, hasMore, loadingMore, onLoadMore, recognitions, onUnauthorized }) {
   const [open, setOpen] = useState(null) // { photoId, title, at }
 
   if (loading) {
@@ -118,7 +121,7 @@ export default function Timeline({ items, now, loading, hasMore, loadingMore, on
   return (
     <>
       <ul className="space-y-2">
-        {items.map((item) => <Row key={itemKey(item)} item={item} now={now} onOpenPhoto={setOpen} />)}
+        {items.map((item) => <Row key={itemKey(item)} item={item} now={now} recognitions={recognitions} onOpenPhoto={setOpen} />)}
       </ul>
       {hasMore && (
         <div className="mt-4 flex justify-center">
@@ -129,11 +132,15 @@ export default function Timeline({ items, now, loading, hasMore, loadingMore, on
       )}
 
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
-        <DialogContent className="max-w-[calc(100%-1rem)] gap-3 p-3 sm:max-w-2xl">
-          <DialogTitle className="text-sm font-medium">{open?.title}</DialogTitle>
-          <DialogDescription className="text-xs">{open && when(open.at)}</DialogDescription>
+        <DialogContent className="max-h-[calc(100svh-1rem)] max-w-[calc(100%-1rem)] gap-3 overflow-y-auto p-3 sm:max-w-2xl">
           {open && (
-            <img src={`/api/photos/${open.photoId}/file`} alt="Captured photo" className="w-full rounded-md border" />
+            <PhotoDialog
+              photoId={open.photoId}
+              title={open.title}
+              when={when(open.at)}
+              recognition={recognitions[open.photoId]}
+              onUnauthorized={onUnauthorized}
+            />
           )}
         </DialogContent>
       </Dialog>
