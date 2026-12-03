@@ -114,14 +114,14 @@ Measured on a ThinkPad T490 (i5-8365U, Node 26), on a few sample images:
 3. **Test recognition** page: choose any picture with a person or a pet. Boxes and a list appear; move the slider.
 4. In a second terminal in `server/`, send a picture the way the camera would (any JPEG under 1 MB):
    ```powershell
-   npm run sim -- photo C:\path	o\picture.jpg manual
+   npm run sim -- photo C:/path/to/picture.jpg manual
    ```
    With the Dashboard open, the new row shows "Analyzing...", then labels, without a reload. The server logs
    `recognition: photo <id>: <labels> (<ms> ms)`. Open the photo to see the boxes.
 5. A full simulated alarm (**sends a real email if SMTP is configured**; at most one per 25 s):
    ```powershell
    npm run sim -- event tripped
-   npm run sim -- photo C:\path	o\picture.jpg trigger
+   npm run sim -- photo C:/path/to/picture.jpg trigger
    ```
    Expect one tripwire row with thumbnail and labels, and an email whose subject ends `(... detected)`.
 6. **Model** page: select YOLOS tiny, Save, wait for Ready, repeat step 3 with the same picture and compare.

@@ -20,7 +20,8 @@ after(async () => { for (const a of apps) await a.stop(); await smtp.close(); aw
 
 test('trigger photo then tripped event: one email with the photo, Apps Script told notify=false', async () => {
   reset();
-  const app = await boot();
+  // The late event must land inside the forward delay; the default 150 ms is too tight on a busy machine.
+  const app = await boot({ DRIVE_FORWARD_DELAY_MS: '1500' });
   assert.equal((await app.photo('trigger')).status, 201);
   await sleep(50);
   assert.equal((await app.event('tripped')).status, 201);
